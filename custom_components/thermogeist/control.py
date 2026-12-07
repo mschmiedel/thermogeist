@@ -347,15 +347,16 @@ class ControlManager:
     async def _async_min_opening(
         self, tid: str, thermostat: Thermostat, plan: ControllerResult
     ) -> None:
-        """ACT-102: the device's own minimum; it follows a plan below the minimum opening."""
+        """ACT-102: the device's own minimum; it follows a written position below the minimum."""
         entity = thermostat.roles.get(Role.VALVE_MIN)
         if entity is None:
             return
         # The device rests on this position while the room is above its setpoint; a plan below
-        # the minimum (too warm, window, stop) must reach the valve in that state too.
-        minimum = min(
-            self._runtime.controller_settings().min_opening_pct, float(round(plan.output_pct))
-        )
+        # the minimum (too warm, window, stop) must reach the valve in that state too. It follows
+        # the position last written, not the plan, so it is bundled like the valve (ACT-046).
+        written = self.thermostats[tid].supervisor.last_written_pct
+        position = plan.output_pct if written is None else written
+        minimum = min(self._runtime.controller_settings().min_opening_pct, float(round(position)))
         desired = 100.0 - minimum if thermostat.valve_min_inverted else minimum
         if self._number(entity) != desired:
             await self._async_write_number(tid, entity, desired)

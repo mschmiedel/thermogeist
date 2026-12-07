@@ -247,6 +247,8 @@ der Raum wärmer als sein Sollwert ist. Liegt die geplante Stellung unter der Mi
 senkt Thermogeist diesen gespeicherten Wert mit ab und setzt ihn auf die Mindestöffnung zurück,
 sobald die Planung wieder dort ist. Sonne oder ein Gaming-PC halten das Ventil so nicht mehr auf
 der Mindestöffnung.
+Diesen Wert ändert Thermogeist nur zusammen mit der Ventilstellung, höchstens alle 10 Minuten und
+in Schritten von mindestens 3 %: Jede Änderung bewegt den Motor und kostet Batterie.
 
 **Ein Raum, der zu warm bleibt, lernt dazu.** Solange ein Raum über seinem Ziel liegt, senkt die
 langsame Korrektur die geplante Stellung weiter, auch wenn er weit darüber liegt. Bleibt er

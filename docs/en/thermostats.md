@@ -237,6 +237,8 @@ Sonoff thermostats rest on their stored minimum opening (*closing degree*) while
 warmer than its setpoint. Whenever the planned position is below the minimum opening,
 Thermogeist lowers that stored value along with it, and puts it back to the minimum opening once
 the plan is there again. Sun or a gaming PC therefore no longer keep the valve at the minimum.
+It changes this value only together with the valve position, at most every 10 minutes and in
+steps of at least 3 %: every change moves the motor and costs battery.
 
 **A room that stays too warm teaches the control.** While a room is above its target, the slow
 correction keeps lowering the planned position, even when the room is far above it. A lasting
