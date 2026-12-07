@@ -2,6 +2,7 @@
 """Control mode against a simulated Bosch BTH-RA (spec ACT-040 to ACT-045, OVR-001, RUL-010)."""
 
 from datetime import timedelta
+from itertools import pairwise
 from typing import Any
 
 import pytest
@@ -459,6 +460,42 @@ async def test_sonoff_rest_position_follows_relaxed_minimum(
     await minutes(4 * 60, 19.8)
     assert float(hass.states.get(PLANNED_VALVE).state) >= 40.0
     assert Calls.values(calls.number, closing, "value")[-1] == 60.0
+
+
+async def test_sonoff_rest_position_is_bundled_like_the_valve(
+    hass: HomeAssistant, outdoor_sensor: str, room_sensor: str, freezer: FrozenDateTimeFactory
+) -> None:
+    """Scenario: SCN-CONTROL-018"""
+    hass.states.async_set(FLOW_SENSOR, "40.0", {"device_class": "temperature"})
+    entry = await setup_house(
+        hass, {**HOUSE_WITH_LOAD, "flow_temperature_entity": FLOW_SENSOR}, [LIVING_ROOM]
+    )
+    room_id = next(iter(entry.subentries))
+    await assign(hass, entry.entry_id, room_id, sonoff(hass), 2000.0)
+    calls = Calls(hass)
+    opening = "number.living_trv_valve_opening_degree"
+    closing = "number.living_trv_valve_closing_degree"
+    closing_writes: list[tuple[Any, float, float]] = []
+
+    await switch(hass, True)
+    for _ in range(8 * 60):
+        report_room_temperature(hass, 23.0)
+        await tick(hass, freezer, 60)
+        for entity in (opening, closing):  # the device keeps what it was told
+            if written := Calls.values(calls.number, entity, "value"):
+                hass.states.async_set(entity, str(written[-1]), {"unit_of_measurement": "%"})
+        closed = Calls.values(calls.number, closing, "value")
+        if len(closed) > len(closing_writes):
+            last_opening = Calls.values(calls.number, opening, "value")[-1]
+            closing_writes.append((dt_util.utcnow(), closed[-1], last_opening))
+
+    opened = Calls.values(calls.number, opening, "value")
+    assert closing_writes[-1][1] > 60.0  # it did follow the plan below the minimum
+    assert len(closing_writes) <= len(opened)
+    for (earlier, _, _), (later, _, _) in pairwise(closing_writes[1:]):
+        assert later - earlier >= timedelta(minutes=10)
+    for _, closed_pct, opened_pct in closing_writes[1:]:
+        assert closed_pct == pytest.approx(100.0 - min(40.0, round(opened_pct)))
 
 
 async def test_switched_off_thermostat_is_switched_back_to_heat(
