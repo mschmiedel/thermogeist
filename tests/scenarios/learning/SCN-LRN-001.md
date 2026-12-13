@@ -1,6 +1,6 @@
 # SCN-LRN-001: Only quiet hours become observations
 
-**Spec:** LRN-030, LRN-031
+**Spec:** LRN-030, LRN-031, LRN-039
 **Test:** `tests/core/test_learning.py::test_only_quiet_hours_are_observed`
 
 ## Initial state
@@ -11,7 +11,7 @@ A room held at 21.0 °C (target 21.0 °C); radiators and devices give 150 W, the
 1. A quiet hour after a quiet hour.
 2. An hour with one minute not quiet (a window).
 3. A quiet hour right after it.
-4. A quiet hour in which the room is 0.5 K above its target, and one with a modelled demand
+4. A quiet hour in which the room is 1.2 K above its target, and one with a modelled demand
    of 40 W.
 
 ## Expected result

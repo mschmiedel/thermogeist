@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Learning stage 1: how much of the modelled demand a room really needs (LRN-030 to LRN-037).
 
-From quiet hours of normal operation (window closed, room steady at its target) the heat the
+From quiet hours of normal operation (window closed, room steady near its target) the heat the
 room received equals its loss. Comparing it with the modelled demand gives one factor per room
 (optionally per day and night). No empty or locked room is needed.
 """
@@ -14,9 +14,13 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from statistics import median
 
-# LRN-030: a quiet hour. The room is near its target and steady, so heat in equals heat out.
-QUIET_NEAR_TARGET_K = 0.3
+# LRN-030, LRN-039: a quiet hour. The room is steady, so heat in equals heat out. It need not
+# sit exactly at its target: the demand is taken at the actual room temperature (LRN-031).
+QUIET_NEAR_TARGET_K = 1.0
 QUIET_MAX_CHANGE_K = 0.2
+# LRN-039: the radiators must have given heat for at least this share of the hour. With the
+# valve at or below the opening point the estimate is 0 W and the hour says nothing.
+MIN_HEATING_SHARE = 0.1
 # Above this outdoor temperature the heating hardly runs and the ratios are noise.
 QUIET_MAX_OUTDOOR_C = 15.0
 # Each sample of the hour must be quiet; a minute sample rate gives about 60 per hour.
@@ -68,6 +72,8 @@ class Sample:
     received_w: float | None
     demand_w: float | None
     night: bool
+    heating: bool = True
+    """LRN-039: at least one radiator or heater of the room gives heat by the estimate."""
 
 
 @dataclass(slots=True)
@@ -105,8 +111,10 @@ def all_quiet(samples: list[Sample]) -> bool:
 
 
 def quiet_hour_observation(hour: datetime, samples: list[Sample]) -> Observation | None:
-    """LRN-030, LRN-031: the observation of one hour, or None if it was not quiet."""
+    """LRN-030, LRN-031, LRN-039: the observation of one hour, or None if it was not quiet."""
     if not all_quiet(samples):
+        return None
+    if sum(s.heating for s in samples) < MIN_HEATING_SHARE * len(samples):
         return None
     rooms = [s.room_c for s in samples if s.room_c is not None]
     targets = [s.target_c for s in samples if s.target_c is not None]

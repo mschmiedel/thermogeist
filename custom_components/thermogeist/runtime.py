@@ -552,7 +552,8 @@ class HouseRuntime:
         for room_id, state in self.rooms.items():
             if not state.has_actuators:
                 continue
-            radiators = self.estimated_output(room_id).output_w
+            estimate = self.estimated_output(room_id)
+            radiators = estimate.output_w
             room_c = state.current_temperature_c
             demand = current_demand_w(state.heat_loss_w_per_k, room_c, outdoor)
             quiet = (
@@ -575,6 +576,7 @@ class HouseRuntime:
                 ),
                 demand_w=demand,
                 night=night,
+                heating=any((r.output_w or 0.0) > 0.0 for r in estimate.radiators),
             )
             observation = state.learn_collector.add(now, sample)
             if observation is not None:

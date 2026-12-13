@@ -43,5 +43,7 @@ is created as a `Decision` at one central place.
 | `learning_paused` | info | "Learning paused (by user)" |
 | `calibration_running` | info | "Calibration running: step 4 of 16" |
 | `calibration_blocked` | notice | "Calibration not possible: child lock active and cannot be switched" |
+| `valve_check_running` | info | "Valve check: valve closed for 3 h, 1 h 20 min left" |
+| `valve_check_blocked` | notice | "Valve check not possible: heating not running" |
 | `cannot_reach_setpoint` | notice | "Room cannot reach 21 °C at −5 °C outdoors: radiator too small" |
 | `firmware_too_old` | notice | "Firmware 1.0.9 too old for valve control (needs at least 1.1.4)" |

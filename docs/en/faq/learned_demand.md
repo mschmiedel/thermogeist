@@ -11,9 +11,13 @@ Room sensor **Learned demand** in %, with the attributes `state` (`learning` / `
 
 From your inputs – heat load, the room's share, radiator output – Thermogeist works out how
 much heat a room needs. Real rooms differ. Thermogeist therefore watches **quiet hours** of
-normal operation: window closed (also in the hour before), the room steady at its target, the
-valve position known. In such an hour, the heat the room received from its radiators and
-devices is exactly what it lost.
+normal operation: window closed (also in the hour before), the room steady (it need not be
+exactly at its target, within 1 K is enough), the valve position known and the radiators
+actually heating for part of the hour. In such an hour, the heat the room received from its
+radiators and devices is exactly what it lost. Hours with the valve closed do not count: if a
+room stays warm with a closed valve, the heat comes from somewhere Thermogeist cannot see (a
+valve that does not close tightly, a computer, a stove), and the room must not conclude that it
+needs nothing.
 
 *Learned demand* is the result: **the room needs about this share of what its inputs
 suggest.** 100 % means the inputs fit. 50 % means half the expected heat is enough.
