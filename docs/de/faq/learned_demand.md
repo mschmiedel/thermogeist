@@ -37,7 +37,7 @@ Angaben erwarten lassen.** 100 % heißt, die Angaben passen. 50 % heißt, die ha
 
 | Gelernter Bedarf | Typische Ursachen |
 |---|---|
-| deutlich unter 100 % | Heizkörper größer oder stärker als eingetragen (hohe Voreinstellung), Anteil an der Heizlast zu hoch angesetzt, Sonne, Menschen, Geräte ohne Leistungssensor, warmer Nachbarraum |
+| deutlich unter 100 % | Ventile, die schneller öffnen, als die Haus-Einstellung *Ventil-Durchfluss bei 20 %* sagt (viele Räume bei kleinen Ventilstellungen deutlich unter 100 %), Heizkörper größer oder stärker als eingetragen (hohe Voreinstellung), Anteil an der Heizlast zu hoch angesetzt, Sonne, Menschen, Geräte ohne Leistungssensor, warmer Nachbarraum |
 | deutlich über 100 % | Heizkörper schwächer als eingetragen (Voreinstellung zu niedrig, Luft, verdeckt), Anteil zu niedrig angesetzt, kalter Nachbarraum oder Treppenhaus |
 
 Das ist kein Fehler. Wirkt ein Wert unplausibel, prüf die Angaben des Raums.
@@ -51,4 +51,4 @@ ungenau; `spread_pct` ist dann größer, und es dauert länger, bis der Wert ste
 
 - Nichts. Zum Neuanfang (z. B. nach einer Sanierung) am Raum **Lernen: neu beginnen**
   drücken. Ändern sich die Heizlast-Angaben des Raums oder seine Thermostate, lernt er von selbst
-  neu.
+  neu; ebenso alle Räume mit Ventilen, wenn du am Haus *Ventil-Durchfluss bei 20 %* änderst.

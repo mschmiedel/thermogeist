@@ -4,7 +4,7 @@
 **Test:** `tests/ha/test_control.py::test_sonoff_rest_position_is_bundled_like_the_valve`
 
 ## Initial state
-A controlled Sonoff TRVZB in a heat-pump house (minimum opening 40 %, closing degree 60 %),
+A controlled Sonoff TRVZB in a heat-pump house (minimum opening 20 %, closing degree 80 %),
 target 20 °C.
 
 ## Steps
@@ -14,7 +14,7 @@ target 20 °C.
 ## Expected result
 1. The closing degree is never written more often than the opening degree, and two of its
    writes are at least 10 minutes apart.
-2. Every closing degree written equals 100 minus the lower of the minimum opening (40 %) and
+2. Every closing degree written equals 100 minus the lower of the minimum opening (20 %) and
    the opening degree written last.
 
 ## Why it matters

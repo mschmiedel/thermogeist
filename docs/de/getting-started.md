@@ -128,10 +128,11 @@ Voreinstellungen je Heizungsart:
 
 | Voreinstellung | Wärmepumpe | Kessel | Elektro-Direkt |
 |---|---|---|---|
-| Mindestöffnung Ventil | 40 % | 0 % | 0 % |
+| Mindestöffnung Ventil | 20 % | 0 % | 0 % |
 | Totband über dem Sollwert | 0,5 K | 0,2 K | 0,2 K |
 | Max. Ventiländerung pro 30 min | 10 % | 30 % | 100 % |
 | Max. Absenkung | 2 K | 4 K | 4 K |
+| Ventil-Durchfluss bei 20 % | 30 % | 30 % | 30 % |
 | Fenster: schließen nach | 30 s | 30 s | 30 s |
 | Fenster: wieder heizen nach | 10 s | 10 s | 10 s |
 

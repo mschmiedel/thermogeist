@@ -364,6 +364,9 @@
       },
       "window_resume_after": {
         "name": "Fenster: wieder heizen nach"
+      },
+      "valve_flow_at_20": {
+        "name": "Ventil-Durchfluss bei 20 %"
       }
     },
     "button": {

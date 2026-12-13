@@ -19,7 +19,7 @@ async def test_estimated_output_from_reported_valve(
     await tick(hass, freezer, 61)
 
     state = hass.states.get(OUTPUT)
-    assert float(state.state) == pytest.approx(106, abs=1)
+    assert float(state.state) == pytest.approx(173, abs=1)
     assert state.attributes["max_output_w"] == pytest.approx(186, abs=1)
     assert state.attributes["radiators"]["Bath TRV"]["valve_pct"] == 39
     assert state.attributes["radiators"]["Bath TRV"]["valve_source"] == "reported"

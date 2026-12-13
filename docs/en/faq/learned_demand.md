@@ -36,7 +36,7 @@ suggest.** 100 % means the inputs fit. 50 % means half the expected heat is enou
 
 | Learned demand | Typical causes |
 |---|---|
-| clearly below 100 % | radiator larger or stronger than entered (high presetting), the room's share of the heat load set too high, sun, people, devices without a power sensor, a warm neighbouring room |
+| clearly below 100 % | valves that open more quickly than the house setting *Valve flow at 20 %* says (many rooms well below 100 % at small valve positions), radiator larger or stronger than entered (high presetting), the room's share of the heat load set too high, sun, people, devices without a power sensor, a warm neighbouring room |
 | clearly above 100 % | radiator weaker than entered (presetting too low, air, covered), share set too low, a cold neighbouring room or stairwell |
 
 It is not a fault. If a value seems implausible, check the inputs of the room.
@@ -49,4 +49,5 @@ rough; `spread_pct` is then larger and it takes longer until the value settles.
 ## What to do
 
 - Nothing. To start again (e.g. after a renovation), press **Learning: start again** on the
-  room. Changing the room's heat-load inputs or its thermostats starts learning again by itself.
+  room. Changing the room's heat-load inputs or its thermostats starts learning again by itself;
+  so does changing *Valve flow at 20 %* on the house, for all rooms with valves.

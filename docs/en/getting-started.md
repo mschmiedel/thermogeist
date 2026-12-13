@@ -128,10 +128,11 @@ Defaults per heating type:
 
 | Default | Heat pump | Boiler | Direct electric |
 |---|---|---|---|
-| Minimum valve opening | 40 % | 0 % | 0 % |
+| Minimum valve opening | 20 % | 0 % | 0 % |
 | Dead band above the setpoint | 0.5 K | 0.2 K | 0.2 K |
 | Max. valve change per 30 min | 10 % | 30 % | 100 % |
 | Max. setback | 2 K | 4 K | 4 K |
+| Valve flow at 20 % | 30 % | 30 % | 30 % |
 | Window: close after | 30 s | 30 s | 30 s |
 | Window: resume heating after | 10 s | 10 s | 10 s |
 

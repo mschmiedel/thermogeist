@@ -12,7 +12,7 @@ its valve at 39 %. Observe mode.
 2. Remove the reported valve position.
 
 ## Expected result
-1. About 106 W; `max_output_w` about 186 W; the radiator shows valve 39 % `reported`.
+1. About 173 W (valve characteristic, CTL-036); `max_output_w` about 186 W; the radiator shows valve 39 % `reported`.
 2. Unknown, with `missing: valve_position` (in observe mode the plan is not what the valve does).
 
 ## Why it matters

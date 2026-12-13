@@ -16,6 +16,7 @@ from .test_thermostats import FLOW_SENSOR, PLANNED, assign, sonoff
 
 LEARNED = "sensor.living_room_learned_demand"
 RESET = "button.living_room_learning_start_again"
+VALVE_FLOW = "number.home_valve_flow_at_20"
 
 
 async def test_feed_forward_uses_learned_demand(
@@ -86,3 +87,38 @@ async def test_quiet_hours_are_collected(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.rooms[room_id].learn_observations
+
+
+async def test_other_valve_setting_starts_learning_again(
+    hass: HomeAssistant, outdoor_sensor: str, room_sensor: str
+) -> None:
+    """Scenario: SCN-LRN-006"""
+    hass.states.async_set(FLOW_SENSOR, "40.0", {"device_class": "temperature"})
+    entry = await setup_house(
+        hass, {**HOUSE_WITH_LOAD, "flow_temperature_entity": FLOW_SENSOR}, [LIVING_ROOM]
+    )
+    room_id = next(iter(entry.subentries))
+    await assign(hass, entry.entry_id, room_id, sonoff(hass), 2000.0)
+    assert hass.states.get(VALVE_FLOW).state == "30.0"
+    before = hass.states.get(PLANNED).attributes["feed_forward"]
+
+    now = dt_util.utcnow()
+    entry.runtime_data.rooms[room_id].learn_observations = [
+        Observation(now - timedelta(days=i % 4, hours=i // 4), 0.5, True) for i in range(30)
+    ]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(LEARNED).attributes["state"] == "settled"
+
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": VALVE_FLOW, "value": 50}, blocking=True
+    )
+
+    assert hass.states.get(LEARNED).attributes["state"] == "learning"
+    assert not entry.runtime_data.rooms[room_id].learn_observations
+    # Quicker valves: the same heat needs a smaller opening.
+    assert hass.states.get(PLANNED).attributes["feed_forward"] < before
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(LEARNED).attributes["state"] == "learning"

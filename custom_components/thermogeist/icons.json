@@ -28,6 +28,9 @@
       },
       "window_resume_after": {
         "default": "mdi:window-closed-variant"
+      },
+      "valve_flow_at_20": {
+        "default": "mdi:water-percent"
       }
     },
     "button": {

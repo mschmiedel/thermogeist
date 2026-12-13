@@ -16,6 +16,7 @@ from enum import StrEnum
 from typing import Any
 
 from .radiator import available_output_w
+from .valve import DEFAULT_FLOW_AT_REFERENCE_PCT, valve_for_heat_share
 
 FULL_PCT = 100.0
 # CTL-031: 15 % valve per kelvin of error. Calm enough for heat pumps, still noticeable.
@@ -24,7 +25,9 @@ KP_PCT_PER_K = 15.0
 TI_MIN_H = 2.0
 TI_MAX_H = 24.0
 TI_DEFAULT_H = 8.0
-INTEGRAL_START_WITHOUT_FEED_FORWARD_PCT = 30.0
+# CTL-032: without a feed-forward the integral starts where a typical valve already gives about
+# two thirds of its heat (CTL-036: 20 % valve, 30 % flow).
+INTEGRAL_START_WITHOUT_FEED_FORWARD_PCT = 20.0
 # CTL-032: with a feed-forward, integrate upwards only near the target; large errors are the
 # proportional part's job. Without a feed-forward the integral has to do the whole work.
 # Downwards (room too warm) it always integrates: a lasting overshoot means the feed-forward
@@ -41,11 +44,6 @@ SAFETY_MIN_OPENING_PCT = 20.0
 MINUTES_PER_RATE_WINDOW = 30.0
 # CTL-040: after a longer outage the stored correction no longer fits the house.
 STATE_MAX_AGE = timedelta(hours=24)
-# CTL-036: heat output rises steeply right after the valve starts to open (a radiator with half
-# the flow still gives most of its heat). The feed-forward inverts this typical characteristic:
-# valve = opening point + (100 % - opening point) x heat fraction ^ 2. Learned later (LRN-003).
-TYPICAL_OPENING_POINT_PCT = 10.0
-VALVE_CHARACTERISTIC_EXPONENT = 2.0
 
 
 class Limit(StrEnum):
@@ -119,18 +117,17 @@ def feed_forward_pct(
     flow_c: float | None,
     room_c: float | None,
     spread_k: float | None = None,
+    flow_at_20_pct: float = DEFAULT_FLOW_AT_REFERENCE_PCT,
 ) -> float | None:
-    """Share of the radiator's current capacity the room needs (CTL-030)."""
+    """Valve position that gives the room the heat it needs (CTL-030, CTL-036)."""
     if demand_w is None or not rated_output_w or flow_c is None or room_c is None:
         return None
     available = available_output_w(rated_output_w, flow_c, room_c, spread_k)
     if available <= 0:
         return FULL_PCT
-    heat_fraction = min(1.0, demand_w / available)
-    if heat_fraction <= 0:
-        return 0.0
-    return TYPICAL_OPENING_POINT_PCT + (FULL_PCT - TYPICAL_OPENING_POINT_PCT) * (
-        heat_fraction**VALVE_CHARACTERISTIC_EXPONENT
+    # CTL-036: the valve position that gives this share of the fully open output.
+    return valve_for_heat_share(
+        min(1.0, demand_w / available), flow_c, room_c, spread_k, flow_at_20_pct
     )
 
 
@@ -300,7 +297,7 @@ class RoomController:
         )
 
     def _align_integral_start(self, *, has_feed_forward: bool) -> None:
-        """CTL-032: the 30 % start value replaces a missing feed-forward, never adds to one.
+        """CTL-032: the 20 % start value replaces a missing feed-forward, never adds to one.
 
         Seen in the field: after a restart the flow sensor came a minute late, the integral
         started at 30 % and stayed there when the feed-forward arrived, counting twice.

@@ -212,7 +212,7 @@ from the thermostat to the room's climate entity – otherwise two regulators fi
 ### When the room is too warm
 
 Two settings on the house decide what happens when a room gets warmer than its target: the
-**dead band** (heat pump: 0.5 K) and the **minimum valve opening** (heat pump: 40 %, you may have
+**dead band** (heat pump: 0.5 K) and the **minimum valve opening** (heat pump: 20 %, you may have
 changed it). Example: target 19.5 °C, dead band 0.5 K, minimum opening 30 %.
 
 | Room | What Thermogeist does | Limits you may see |
@@ -379,7 +379,7 @@ same, and usually that is fine:
 
 | Limit | Meaning |
 |---|---|
-| `min_opening` | The valve stays at the minimum opening of your heating type (heat pump: 40 %). |
+| `min_opening` | The valve stays at the minimum opening of your heating type (heat pump: 20 %). |
 | `min_opening_relaxed` | The room is more than the dead band + 0.5 K above its target, so the valve may close below the minimum opening ([when the room is too warm](#when-the-room-is-too-warm)). Typical for radiators that are too big for the room. |
 | `hold_when_warm` | The room is above its target, so the valve is not opened further, whatever the calculation says. |
 | `hold_when_cold` | The room is more than the dead band below its target, so the valve is not closed further, whatever the calculation says. |

@@ -12,6 +12,7 @@ from custom_components.thermogeist.core.controller import (
 )
 from custom_components.thermogeist.core.radiator import available_output_w, time_constant_h
 from custom_components.thermogeist.core.time_provider import FakeTimeProvider
+from custom_components.thermogeist.core.valve import heat_share_at_valve
 
 HEAT_PUMP = ControllerSettings(min_opening_pct=40.0, dead_band_k=0.5, max_change_pct_per_30min=10.0)
 START = datetime(2026, 12, 1, tzinfo=UTC)
@@ -34,8 +35,11 @@ def test_feed_forward_inverts_typical_valve_characteristic() -> None:
     """Scenario: SCN-CTL-007"""
     available = available_output_w(2000.0, 40.0, 20.0)
     assert available == pytest.approx(2000.0 * (17.5 / 49.8) ** 1.3)
-    fraction = 400.0 / available
-    assert feed_forward_pct(400.0, 2000.0, 40.0, 20.0) == pytest.approx(10 + 90 * fraction**2)
+    valve = feed_forward_pct(400.0, 2000.0, 40.0, 20.0)
+    assert valve is not None
+    assert heat_share_at_valve(valve, 40.0, 20.0) == pytest.approx(400.0 / available, abs=1e-6)
+    assert valve == pytest.approx(23.3, abs=0.1)
+    assert feed_forward_pct(400.0, 2000.0, 40.0, 20.0, flow_at_20_pct=50.0) < valve
     assert feed_forward_pct(400.0, 2000.0, 22.0, 20.0) == 100.0
     assert feed_forward_pct(None, 2000.0, 40.0, 20.0) is None
     assert feed_forward_pct(400.0, None, 40.0, 20.0) is None
@@ -112,7 +116,7 @@ def test_start_value_is_removed_when_feed_forward_arrives() -> None:
     controller = RoomController()
 
     controller.step(inputs(feed_forward_pct=None), clock.now())
-    assert controller.state.integral_pct == 30.0
+    assert controller.state.integral_pct == 20.0
 
     clock.advance(timedelta(minutes=1))
     controller.step(inputs(feed_forward_pct=36.9), clock.now())
@@ -120,7 +124,7 @@ def test_start_value_is_removed_when_feed_forward_arrives() -> None:
 
     clock.advance(timedelta(minutes=1))
     controller.step(inputs(feed_forward_pct=None), clock.now())
-    assert controller.state.integral_pct == pytest.approx(30.0)
+    assert controller.state.integral_pct == pytest.approx(20.0)
 
 
 def test_room_above_target_never_gets_more_heat() -> None:

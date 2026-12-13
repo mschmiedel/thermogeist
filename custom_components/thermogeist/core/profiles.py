@@ -13,6 +13,11 @@ from enum import StrEnum
 
 from .decisions import WINDOW_DELAY_MAX, WINDOW_OPEN_AFTER, WINDOW_RESUME_AFTER
 from .house import HeatingType
+from .valve import (
+    DEFAULT_FLOW_AT_REFERENCE_PCT,
+    MAX_FLOW_AT_REFERENCE_PCT,
+    MIN_FLOW_AT_REFERENCE_PCT,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,7 +32,7 @@ class Profile:
 
 PROFILES: dict[HeatingType, Profile] = {
     HeatingType.HEAT_PUMP: Profile(
-        min_valve_opening_pct=40.0,
+        min_valve_opening_pct=20.0,
         dead_band_k=0.5,
         max_valve_change_pct_per_30min=10.0,
         max_setback_k=2.0,
@@ -61,6 +66,8 @@ class ControlSetting(StrEnum):
     MAX_SETBACK = "max_setback"
     WINDOW_CLOSE_AFTER = "window_close_after"
     WINDOW_RESUME_AFTER = "window_resume_after"
+    VALVE_FLOW_AT_20 = "valve_flow_at_20"
+    """CTL-036: share of the full water flow at 20 % valve position."""
 
 
 WINDOW_SETTINGS = (ControlSetting.WINDOW_CLOSE_AFTER, ControlSetting.WINDOW_RESUME_AFTER)
@@ -90,6 +97,11 @@ LIMITS: dict[ControlSetting, SettingLimits] = {
     ControlSetting.MAX_SETBACK: SettingLimits(0.0, 6.0, 0.5),
     ControlSetting.WINDOW_CLOSE_AFTER: SettingLimits(0.0, WINDOW_DELAY_MAX.total_seconds(), 1.0),
     ControlSetting.WINDOW_RESUME_AFTER: SettingLimits(0.0, WINDOW_DELAY_MAX.total_seconds(), 1.0),
+    # CTL-036: from a valve whose flow nearly follows its stroke to one that is nearly open
+    # after the first millimetre.
+    ControlSetting.VALVE_FLOW_AT_20: SettingLimits(
+        MIN_FLOW_AT_REFERENCE_PCT, MAX_FLOW_AT_REFERENCE_PCT, 1.0
+    ),
 }
 
 
@@ -109,6 +121,8 @@ def profile_value(profile: Profile, setting: ControlSetting) -> float:
         # RUL-014: the same for every heating type.
         ControlSetting.WINDOW_CLOSE_AFTER: WINDOW_OPEN_AFTER.total_seconds(),
         ControlSetting.WINDOW_RESUME_AFTER: WINDOW_RESUME_AFTER.total_seconds(),
+        # CTL-036: a property of the valves, not of the heat generator.
+        ControlSetting.VALVE_FLOW_AT_20: DEFAULT_FLOW_AT_REFERENCE_PCT,
     }[setting]
 
 

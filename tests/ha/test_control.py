@@ -403,8 +403,15 @@ async def test_confirmation_interval_is_configurable(
     for _ in range(30):
         report_room_temperature(hass, 19.5)
         await tick(hass, freezer, 60)
+        written = Calls.values(calls.number, VALVE, "value")
+        if written:
+            # The device takes every value it gets.
+            hass.states.async_set(VALVE, str(written[-1]), {"unit_of_measurement": "%"})
 
-    assert len(Calls.values(calls.number, VALVE, "value")) == 1
+    written = Calls.values(calls.number, VALVE, "value")
+    assert written
+    # Without a confirmation interval an unchanged position is never written again.
+    assert all(a != b for a, b in pairwise(written))
     kind = hass.states.get("sensor.living_room_kind_bath_trv").attributes
     assert kind["valve_refresh_minutes"] is None
     assert kind["last_write"] is not None
@@ -449,17 +456,17 @@ async def test_sonoff_rest_position_follows_relaxed_minimum(
 
     await switch(hass, True)
     await minutes(2, 19.5)
-    assert Calls.values(calls.number, closing, "value")[-1] == 60.0
+    assert Calls.values(calls.number, closing, "value")[-1] == 80.0
 
     await minutes(8 * 60, 23.0)
     assert "min_opening_relaxed" in hass.states.get(PLANNED_VALVE).attributes["limits"]
-    assert Calls.values(calls.number, closing, "value")[-1] > 60.0
+    assert Calls.values(calls.number, closing, "value")[-1] > 80.0
 
     # Below the target the plan climbs back, rate-limited; the closing degree follows it and
     # is at the minimum again once the plan has reached it.
     await minutes(4 * 60, 19.8)
-    assert float(hass.states.get(PLANNED_VALVE).state) >= 40.0
-    assert Calls.values(calls.number, closing, "value")[-1] == 60.0
+    assert float(hass.states.get(PLANNED_VALVE).state) >= 20.0
+    assert Calls.values(calls.number, closing, "value")[-1] == 80.0
 
 
 async def test_sonoff_rest_position_is_bundled_like_the_valve(
@@ -490,12 +497,12 @@ async def test_sonoff_rest_position_is_bundled_like_the_valve(
             closing_writes.append((dt_util.utcnow(), closed[-1], last_opening))
 
     opened = Calls.values(calls.number, opening, "value")
-    assert closing_writes[-1][1] > 60.0  # it did follow the plan below the minimum
+    assert closing_writes[-1][1] > 80.0  # it did follow the plan below the minimum
     assert len(closing_writes) <= len(opened)
     for (earlier, _, _), (later, _, _) in pairwise(closing_writes[1:]):
         assert later - earlier >= timedelta(minutes=10)
     for _, closed_pct, opened_pct in closing_writes[1:]:
-        assert closed_pct == pytest.approx(100.0 - min(40.0, round(opened_pct)))
+        assert closed_pct == pytest.approx(100.0 - min(20.0, round(opened_pct)))
 
 
 async def test_switched_off_thermostat_is_switched_back_to_heat(
