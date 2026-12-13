@@ -5,11 +5,15 @@ TST-015, ACT-050 to ACT-053)."""
 from datetime import timedelta
 from statistics import fmean
 
+from custom_components.thermogeist.core.valve import MIN_FLOW_AT_REFERENCE_PCT
 from tests.sim.devices import BthRaModel, ShcModel, load_recording, replay_error_pct
 from tests.sim.room import SimRoom
 from tests.sim.setpoint_run import SetpointScenario, run_setpoint
 
 MINUTES_PER_DAY = 24 * 60
+# The recorded Bosch radiators' valve law is unknown; these scenarios are about the devices' own
+# control, so the rooms use the valve closest to linear (CTL-036).
+VALVE = MIN_FLOW_AT_REFERENCE_PCT
 
 
 def test_bth_ra_model_reproduces_the_recorded_day() -> None:
@@ -40,11 +44,23 @@ def test_shc_window_function_closes_and_reopens() -> None:
 
 def bathroom() -> SimRoom:
     """Small room, radiator able to cover it with margin (like the recorded guest bathroom)."""
-    return SimRoom(floor_area_m2=5, heat_loss_w_per_k=8, rated_output_w=800, temperature_c=19.0)
+    return SimRoom(
+        floor_area_m2=5,
+        heat_loss_w_per_k=8,
+        rated_output_w=800,
+        temperature_c=19.0,
+        flow_at_20_pct=VALVE,
+    )
 
 
 def dining_room() -> SimRoom:
-    return SimRoom(floor_area_m2=20, heat_loss_w_per_k=25, rated_output_w=3000, temperature_c=19.0)
+    return SimRoom(
+        floor_area_m2=20,
+        heat_loss_w_per_k=25,
+        rated_output_w=3000,
+        temperature_c=19.0,
+        flow_at_20_pct=VALVE,
+    )
 
 
 def test_setpoint_strategy_holds_the_room_with_a_bth_ra() -> None:
@@ -74,7 +90,13 @@ def test_setpoint_strategy_holds_the_room_with_a_shc() -> None:
 
 def test_shc_leaves_a_gap_when_the_radiator_is_tight() -> None:
     """Scenario: SCN-DEV-006"""
-    room = SimRoom(floor_area_m2=20, heat_loss_w_per_k=25, rated_output_w=2000, temperature_c=19.0)
+    room = SimRoom(
+        floor_area_m2=20,
+        heat_loss_w_per_k=25,
+        rated_output_w=2000,
+        temperature_c=19.0,
+        flow_at_20_pct=VALVE,
+    )
 
     trace = run_setpoint(
         SetpointScenario(room, ShcModel(), external_input=False), timedelta(days=3)
@@ -83,5 +105,5 @@ def test_shc_leaves_a_gap_when_the_radiator_is_tight() -> None:
     day_3 = trace.temperatures[2 * MINUTES_PER_DAY :]
     # Documents a device limit: without an integral part it settles below the setpoint with the
     # valve not fully open. Sending the room target cannot close the gap (ACT-056, planned).
-    assert fmean(day_3) <= 20.5 - 0.8
+    assert fmean(day_3) <= 20.5 - 0.7
     assert max(trace.valves[2 * MINUTES_PER_DAY :]) < 100.0

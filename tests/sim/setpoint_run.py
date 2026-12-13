@@ -59,7 +59,8 @@ def run_setpoint(scenario: SetpointScenario, duration: timedelta) -> SetpointTra
         device_c = (
             room.temperature_c
             if scenario.external_input
-            else room.temperature_c + SENSOR_RISE_AT_FULL_FLOW_K * room.valve_fraction(valve)
+            else room.temperature_c
+            + SENSOR_RISE_AT_FULL_FLOW_K * room.valve_fraction(valve, scenario.flow_c)
         )
         offset.add(now, device_c - room.temperature_c)
         average = offset.value(now)

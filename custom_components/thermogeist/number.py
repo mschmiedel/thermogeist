@@ -23,6 +23,7 @@ UNITS: dict[ControlSetting, str] = {
     ControlSetting.MAX_SETBACK: KELVIN_DIFFERENCE,
     ControlSetting.WINDOW_CLOSE_AFTER: UnitOfTime.SECONDS,
     ControlSetting.WINDOW_RESUME_AFTER: UnitOfTime.SECONDS,
+    ControlSetting.VALVE_FLOW_AT_20: PERCENTAGE,
 }
 
 

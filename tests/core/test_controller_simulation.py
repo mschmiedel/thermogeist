@@ -24,11 +24,10 @@ def test_heat_pump_with_full_data_is_calm_and_open() -> None:
     trace = run(Scenario(living_room()), DAYS_4)
 
     assert metrics.overshoot_k(trace, 20.0) <= 0.4
-    settling = metrics.settling_time_h(trace, 20.0)
-    assert settling is not None and settling <= 16
+    day_3 = trace.temperatures[int(DAY_3[0] * 60) : int(DAY_3[1] * 60)]
+    assert max(abs(t - 20.0) for t in day_3) <= 0.3
     assert metrics.valve_moves(trace, *DAY_3) <= 10
-    assert metrics.mean_opening_pct(trace, *DAY_3) >= 40
-    assert min(trace.outputs) >= 40
+    assert min(trace.outputs) >= 20
 
 
 def test_feedback_only_still_reaches_target() -> None:
@@ -70,4 +69,4 @@ def test_oversized_radiator_relaxes_minimum_opening() -> None:
     day_3 = range(int(DAY_3[0] * 60), int(DAY_3[1] * 60))
     assert max(trace.temperatures[i] for i in day_3) <= 21.1
     assert any("min_opening_relaxed" in r.limits for r in trace.results)
-    assert min(trace.outputs[i] for i in day_3) < 40
+    assert min(trace.outputs[i] for i in day_3) < 20

@@ -12,7 +12,7 @@ As SCN-THERMO-001 after assignment.
 
 ## Expected result
 - 1: planned 0 %, limit `stopped`.
-- 2: planned 40 % (minimum opening), limit `safety`.
+- 2: planned 20 % (minimum opening, at least the safe 20 %), limit `safety`.
 
 ## Why it matters
 Safe states are visible in observe mode already, before anything is controlled.

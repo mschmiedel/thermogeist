@@ -221,7 +221,7 @@ Thermostat auf die Klima-Entität des Raums um – sonst arbeiten zwei Regler ge
 ### Wenn der Raum zu warm ist
 
 Zwei Einstellungen am Haus bestimmen, was passiert, wenn ein Raum wärmer als sein Ziel wird: das
-**Totband** (Wärmepumpe: 0,5 K) und die **Mindestöffnung Ventil** (Wärmepumpe: 40 %, vielleicht
+**Totband** (Wärmepumpe: 0,5 K) und die **Mindestöffnung Ventil** (Wärmepumpe: 20 %, vielleicht
 hast du sie geändert). Beispiel: Ziel 19,5 °C, Totband 0,5 K, Mindestöffnung 30 %.
 
 | Raum | Was Thermogeist tut | Mögliche Grenzen |
@@ -395,7 +395,7 @@ sind selten genau gleich, und meistens ist das in Ordnung:
 
 | Grenze | Bedeutung |
 |---|---|
-| `min_opening` | Das Ventil bleibt auf der Mindestöffnung deiner Heizungsart (Wärmepumpe: 40 %). |
+| `min_opening` | Das Ventil bleibt auf der Mindestöffnung deiner Heizungsart (Wärmepumpe: 20 %). |
 | `min_opening_relaxed` | Der Raum liegt mehr als Totband + 0,5 K über seinem Ziel, das Ventil darf unter die Mindestöffnung ([Wenn der Raum zu warm ist](#wenn-der-raum-zu-warm-ist)). Typisch für Heizkörper, die für den Raum zu groß sind. |
 | `hold_when_warm` | Der Raum ist über seinem Ziel, deshalb wird das Ventil nicht weiter geöffnet, egal was die Rechnung sagt. |
 | `hold_when_cold` | Der Raum ist mehr als das Totband unter seinem Ziel, deshalb wird das Ventil nicht weiter geschlossen, egal was die Rechnung sagt. |

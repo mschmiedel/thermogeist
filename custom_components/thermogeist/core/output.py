@@ -6,8 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from .controller import FULL_PCT, TYPICAL_OPENING_POINT_PCT, VALVE_CHARACTERISTIC_EXPONENT
 from .radiator import available_output_w
+from .valve import DEFAULT_FLOW_AT_REFERENCE_PCT, heat_share_at_valve
 
 
 class ValveSource(StrEnum):
@@ -48,18 +48,22 @@ class OutputEstimate:
     missing: tuple[str, ...] = field(default_factory=tuple)
 
 
-def output_at_valve_w(valve_pct: float, available_w: float) -> float:
-    """Inverse of the feed-forward characteristic (CTL-036).
+def output_at_valve_w(
+    valve_pct: float,
+    available_w: float,
+    flow_c: float,
+    room_c: float,
+    spread_k: float | None = None,
+    flow_at_20_pct: float = DEFAULT_FLOW_AT_REFERENCE_PCT,
+) -> float:
+    """The valve characteristic of the feed-forward, forwards (CTL-036).
 
-    Below the opening point no water flows; above it the output rises steeply, so a valve at
-    half its range already gives most of the heat.
+    Below the opening point no water flows; above it the flow rises quickly, and the radiator
+    gives most of its heat already with part of the flow.
     """
-    if available_w <= 0 or valve_pct <= TYPICAL_OPENING_POINT_PCT:
+    if available_w <= 0:
         return 0.0
-    share = (min(FULL_PCT, valve_pct) - TYPICAL_OPENING_POINT_PCT) / (
-        FULL_PCT - TYPICAL_OPENING_POINT_PCT
-    )
-    return available_w * share ** (1 / VALVE_CHARACTERISTIC_EXPONENT)
+    return available_w * heat_share_at_valve(valve_pct, flow_c, room_c, spread_k, flow_at_20_pct)
 
 
 def estimate_room_output(
@@ -67,6 +71,7 @@ def estimate_room_output(
     flow_c: float | None,
     room_c: float | None,
     spread_k: float | None,
+    flow_at_20_pct: float = DEFAULT_FLOW_AT_REFERENCE_PCT,
 ) -> OutputEstimate:
     """MDL-013: what the radiators give now, from rated output, temperatures and valve."""
     missing: list[str] = []
@@ -81,7 +86,10 @@ def estimate_room_output(
             available = available_output_w(radiator.rated_output_w, flow_c, room_c, spread_k)
         output = None
         if available is not None and radiator.valve_pct is not None:
-            output = output_at_valve_w(radiator.valve_pct, available)
+            assert flow_c is not None and room_c is not None
+            output = output_at_valve_w(
+                radiator.valve_pct, available, flow_c, room_c, spread_k, flow_at_20_pct
+            )
         results.append(
             RadiatorOutput(
                 radiator.name, output, available, radiator.valve_pct, radiator.valve_source

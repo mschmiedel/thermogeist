@@ -17,15 +17,16 @@ from custom_components.thermogeist.core.radiator import available_output_w
 
 def test_output_follows_the_valve_characteristic() -> None:
     """Scenario: SCN-HEAT-007"""
-    assert output_at_valve_w(5.0, 400.0) == 0.0
-    assert output_at_valve_w(10.0, 400.0) == 0.0
-    assert output_at_valve_w(55.0, 400.0) == pytest.approx(282.8, abs=0.1)
-    assert output_at_valve_w(100.0, 400.0) == 400.0
+    assert output_at_valve_w(5.0, 400.0, 40.0, 20.0) == 0.0
+    assert output_at_valve_w(10.0, 400.0, 40.0, 20.0) == 0.0
+    assert output_at_valve_w(20.0, 400.0, 40.0, 20.0) == pytest.approx(281.8, abs=0.5)
+    assert output_at_valve_w(55.0, 400.0, 40.0, 20.0) == pytest.approx(390.6, abs=0.5)
+    assert output_at_valve_w(100.0, 400.0, 40.0, 20.0) == 400.0
 
     valve = feed_forward_pct(250.0, 1000.0, 50.0, 20.0)
     assert valve is not None
     available = available_output_w(1000.0, 50.0, 20.0)
-    assert output_at_valve_w(valve, available) == pytest.approx(250.0)
+    assert output_at_valve_w(valve, available, 50.0, 20.0) == pytest.approx(250.0)
 
 
 def test_room_estimate_needs_every_radiator() -> None:

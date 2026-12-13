@@ -24,7 +24,7 @@ from .room import SimRoom
 START = datetime(2026, 12, 1, 0, 0, tzinfo=UTC)
 STEP = timedelta(minutes=1)
 
-HEAT_PUMP = ControllerSettings(min_opening_pct=40.0, dead_band_k=0.5, max_change_pct_per_30min=10.0)
+HEAT_PUMP = ControllerSettings(min_opening_pct=20.0, dead_band_k=0.5, max_change_pct_per_30min=10.0)
 
 
 @dataclass

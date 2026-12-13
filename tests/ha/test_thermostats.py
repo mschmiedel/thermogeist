@@ -165,9 +165,9 @@ async def test_sonoff_is_recognised_and_planned(
     assert planned.attributes["mode"] == "observe"
     assert planned.attributes["strategies"] == ["valve"]
     # CTL-030: the output is computed at the 20 °C target, not at the 19.5 °C room.
-    assert planned.attributes["feed_forward"] == pytest.approx(64.5, abs=0.5)
+    assert planned.attributes["feed_forward"] == pytest.approx(23.3, abs=0.5)
     assert planned.attributes["feed_forward_missing"] == []
-    assert float(planned.state) == pytest.approx(72, abs=1)
+    assert float(planned.state) == pytest.approx(31, abs=1)
     assert hass.states.get("sensor.living_room_kind_living_trv").state == "valve"
 
 
@@ -288,7 +288,7 @@ async def test_plan_follows_stop_and_safety(
     freezer.tick(timedelta(minutes=16))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert hass.states.get(PLANNED).state == "40.0"
+    assert hass.states.get(PLANNED).state == "20.0"
     assert hass.states.get(PLANNED).attributes["limits"] == ["safety"]
 
 
@@ -315,7 +315,7 @@ async def test_plan_is_correct_right_after_restart(
 
     planned = hass.states.get(PLANNED)
     assert planned.attributes["limits"] != ["safety"]
-    assert float(planned.state) == pytest.approx(72, abs=1)
+    assert float(planned.state) == pytest.approx(31, abs=1)
 
 
 async def test_roles_may_come_from_another_device(

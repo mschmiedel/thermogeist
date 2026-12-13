@@ -364,6 +364,9 @@
       },
       "window_resume_after": {
         "name": "Window: resume heating after"
+      },
+      "valve_flow_at_20": {
+        "name": "Valve flow at 20 %"
       }
     },
     "button": {

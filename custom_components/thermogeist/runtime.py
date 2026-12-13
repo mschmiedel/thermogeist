@@ -124,6 +124,7 @@ from .core.sizing import (
 )
 from .core.smoothing import HEAT_SOURCE_WINDOW, MovingAverage, plausible_flow
 from .core.time_provider import SystemTimeProvider, TimeProvider
+from .core.valve import VALVE_CHARACTERISTIC_VERSION
 from .firmware import FirmwareManager
 
 REEVALUATE_EVERY = timedelta(minutes=1)
@@ -419,7 +420,9 @@ class HouseRuntime:
     async def async_set_override(self, setting: ControlSetting, value: float) -> None:
         if not is_valid_override(setting, value):
             raise ValueError(f"{setting} out of range: {value}")
+        before = self.valve_flow_at_20_pct()
         self.overrides[setting] = value
+        self._restart_learning_if_valves_changed(before)
         await self._save()
         self._reevaluate()
 
@@ -445,7 +448,9 @@ class HouseRuntime:
         self._reevaluate()
 
     async def async_reset_overrides(self) -> None:
+        before = self.valve_flow_at_20_pct()
         self.overrides.clear()
+        self._restart_learning_if_valves_changed(before)
         await self._save()
         self._reevaluate()
 
@@ -552,7 +557,8 @@ class HouseRuntime:
         for room_id, state in self.rooms.items():
             if not state.has_actuators:
                 continue
-            radiators = self.estimated_output(room_id).output_w
+            estimate = self.estimated_output(room_id)
+            radiators = estimate.output_w
             room_c = state.current_temperature_c
             demand = current_demand_w(state.heat_loss_w_per_k, room_c, outdoor)
             quiet = (
@@ -575,6 +581,7 @@ class HouseRuntime:
                 ),
                 demand_w=demand,
                 night=night,
+                heating=any((r.output_w or 0.0) > 0.0 for r in estimate.radiators),
             )
             observation = state.learn_collector.add(now, sample)
             if observation is not None:
@@ -595,11 +602,32 @@ class HouseRuntime:
                 self.control.async_logbook(state.room.name, "logbook_learned_demand", percent=pct)
             )
 
+    def valve_flow_at_20_pct(self) -> float:
+        """CTL-036: the house setting for how quickly the valves open."""
+        return self.settings()[ControlSetting.VALVE_FLOW_AT_20].value
+
     def learning_key(self, room_id: str) -> str:
         """LRN-036: observations belong to these inputs; other inputs start learning again."""
         state = self.rooms[room_id]
         heat_loss = state.heat_loss_w_per_k
-        return f"{round(heat_loss, 2) if heat_loss else None}|{self._hardware_key(room_id)}"
+        key = f"{round(heat_loss, 2) if heat_loss else None}|{self._hardware_key(room_id)}"
+        if not state.heater_ids:
+            # The radiator estimate behind every observation depends on the valve characteristic.
+            key += f"|valve{VALVE_CHARACTERISTIC_VERSION}:{self.valve_flow_at_20_pct():g}"
+        return key
+
+    def _restart_learning_if_valves_changed(self, before: float) -> None:
+        """LRN-036: another valve characteristic invalidates the observations of valve rooms."""
+        if self.valve_flow_at_20_pct() == before:
+            return
+        now = self._clock.now()
+        for state in self.rooms.values():
+            if state.heater_ids or not state.learn_observations:
+                continue
+            state.learn_observations = []
+            state.learn_collector = QuietHourCollector()
+            state.learned_logged_pct = None
+            self._update_learned(state, now)
 
     async def async_reset_learning(self, room_id: str) -> None:
         """LRN-036: start learning again for one room."""
@@ -697,7 +725,11 @@ class HouseRuntime:
                 RadiatorInput(thermostat.name, thermostat.rated_output_w, valve, source)
             )
         return estimate_room_output(
-            radiators, self.flow_used_c, state.current_temperature_c, self.spread_used_k
+            radiators,
+            self.flow_used_c,
+            state.current_temperature_c,
+            self.spread_used_k,
+            self.valve_flow_at_20_pct(),
         )
 
     def house_balance(self) -> HouseBalance:
@@ -1037,7 +1069,9 @@ class HouseRuntime:
             # ACT-063: the minimum opening protects the flow through valves; heaters have none.
             settings = replace(settings, min_opening_pct=0.0)
         else:
-            feed_forward = feed_forward_pct(net, state.rated_output_w, flow, at_c, spread)
+            feed_forward = feed_forward_pct(
+                net, state.rated_output_w, flow, at_c, spread, self.valve_flow_at_20_pct()
+            )
         state.plan = state.controller.step(
             ControllerInputs(
                 target_c=state.decision.target_setpoint_c,

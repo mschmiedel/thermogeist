@@ -47,5 +47,5 @@ async def test_reset_restores_profile(hass: HomeAssistant, outdoor_sensor: str) 
 
     await hass.services.async_call("button", "press", {"entity_id": RESET}, blocking=True)
 
-    assert hass.states.get(MIN_OPENING).state == "40.0"
+    assert hass.states.get(MIN_OPENING).state == "20.0"
     assert hass.states.get(MIN_OPENING).attributes["source"] == "profile"
