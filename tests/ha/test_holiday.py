@@ -210,3 +210,31 @@ async def test_signal_for_the_heat_generator(
     assert value(hass, SETBACK_ACTIVE) == "on"  # no end: no heating up in advance
     await central(hass, "auto")
     assert value(hass, SETBACK_ACTIVE) == "off"
+
+
+async def test_logbook_says_what_the_holiday_does(
+    hass: HomeAssistant, outdoor_sensor: str, room_sensor: str, freezer: FrozenDateTimeFactory
+) -> None:
+    """Scenario: SCN-HOL-012"""
+    await setup_house(hass, HOUSE_WITH_LOAD, [LIVING_ROOM])
+    logbook = async_capture_events(hass, "logbook_entry")
+
+    await central(hass, "holiday")
+    await hass.async_block_till_done()
+    started = [e.data["message"] for e in logbook]
+    assert started == [
+        "holiday without an end date: rooms 4 K lower, not below 15 °C, "
+        "until the central mode is changed"
+    ]
+
+    await central(hass, "auto")
+    await set_until(hass, HOLIDAY_LENGTH)
+    until = dt_util.parse_datetime(value(hass, UNTIL))
+    logbook.clear()
+    await central(hass, "holiday")
+    await hass.async_block_till_done()
+    local = dt_util.as_local
+    assert [e.data["message"] for e in logbook] == [
+        f"holiday until {local(until):%Y-%m-%d %H:%M}: rooms 4 K lower, not below 15 °C; "
+        f"heating up from {local(until - HEAT_UP):%Y-%m-%d %H:%M}"
+    ]

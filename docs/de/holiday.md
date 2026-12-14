@@ -17,6 +17,9 @@ und jedes Grad weniger spart für diese Zeit grob 5–6 % Heizenergie.
 1. Setz beim Haus-Gerät **Urlaub bis** auf Tag und Uhrzeit deiner Rückkehr (optional).
 2. Stell den **Zentralmodus** auf *Urlaub*.
 
+Das Logbuch des Hauses sagt dann, was passiert, z. B. *Urlaub bis 2027-01-05 00:00: Räume 4 K
+tiefer, nicht unter 15 °C; Aufheizen ab 2027-01-04 00:00*.
+
 Das ist alles. Ohne Enddatum dauert der Urlaub, bis du den Zentralmodus wieder auf
 *Automatisch* stellst. Liegt *Urlaub bis* in der Vergangenheit, wenn du *Urlaub* wählst, wird
 es ignoriert und gelöscht. **Urlaub: kein Enddatum** löscht es jederzeit.
