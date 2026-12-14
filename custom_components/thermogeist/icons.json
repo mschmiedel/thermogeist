@@ -105,6 +105,9 @@
       "thermostat_valve_position": {
         "default": "mdi:valve-open"
       },
+      "thermostat_minimum_opening": {
+        "default": "mdi:valve-closed"
+      },
       "heat_from_devices": {
         "default": "mdi:desktop-tower-monitor"
       },

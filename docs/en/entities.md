@@ -76,6 +76,7 @@ Named after the thermostat, on the room device.
 |---|---|---|---|
 | Kind *thermostat* | Valve-based or setpoint-based. Attributes: `strategy`, `profile`, `radiator_output_w`, `roles`, and what Thermogeist last wrote (`last_write`, `last_write_value`, `last_confirmation`, `rewrites_last_hour`; by setpoint `setpoint_offset`). Diagnostic. | always | – |
 | Valve position *thermostat* | Where the valve really is – compare it with the planned one ([why they can differ](thermostats.md#planned-and-actual-valve-position)). `source: reported` when the thermostat reports it; `source: derived` for Sonoff thermostats: the set position while the thermostat heats, the minimum opening while it rests (`hvac_action`). | the role *Valve position (read)* is filled in, or a Sonoff with valve position (set) and minimum opening | the thermostat reports nothing, a Sonoff reports neither heating nor resting, or the thermostat is [not calibrated](faq/thermostat_not_calibrated.md) |
+| Minimum opening *thermostat* | The lowest position this valve gets while the room is not clearly too warm: its opening point plus the house setting *Minimum opening above opening point* ([details](thermostats.md#opening-point-minimum-opening-and-closing)). Attributes: `opening_point_pct`, `opening_point_source` (`default` or `entered`), `above_opening_point_pct`, `closes_fully` (true with 0 % above: the valve then closes fully), `source`. Each thermostat has its own value, also in the same room. Diagnostic. | thermostat controlled by valve position | – |
 
 ## Heater
 

@@ -234,7 +234,14 @@ Example, heat pump with 10 % minimum opening above opening point:
 
 With several thermostats in one room Thermogeist plans one position for the room and gives each
 valve the position at which it lets the same share of water through: a valve that opens earlier
-gets a little less.
+gets a little less. Each thermostat shows its own value on the sensor *Minimum opening
+thermostat*.
+
+**Where the house value comes from:** the setting shows `source: profile` while it follows your
+heating type (heat pump 10 %) and `source: user` once you changed it. A value you had set
+before this setting counted from the opening point was converted once: old value − 10 %, so
+10 % became 0 % and 25 % became 15 %. Press *Reset control settings to profile* on the house to
+go back to the default.
 
 **Which minimum opening do I need?** A heat pump needs water flowing through its circuit. If your
 heat pump is separated from the radiators by a **parallel buffer tank** (or a hydraulic
@@ -379,6 +386,7 @@ On each room:
 |---|---|
 | Planned valve position | What Thermogeist would set right now. Attributes show the parts: *feed_forward* (from the heat demand), *proportional* (reaction to the temperature difference), *integral* (slow correction), and *limits* that applied. If *feed_forward* is empty, *feed_forward_missing* tells you what is missing – usually the flow temperature sensor on the house or the radiator output. |
 | Valve position *thermostat* | The actual valve position. Put it next to the planned one in a history graph. Attribute `source`: `reported` (the thermostat reports it) or `derived` (Sonoff: the thermostat moves between two positions with its own controller – the position Thermogeist set while it heats, the minimum opening while it rests; `hvac_action` shows which). |
+| Minimum opening *thermostat* | This valve's own minimum: its opening point plus the house setting; `closes_fully` shows whether it closes fully when warm enough ([opening point, minimum opening and closing](#opening-point-minimum-opening-and-closing)). |
 | Kind *thermostat* | Valve-based or setpoint-based, with *strategy* (your choice), profile and roles as attributes. |
 
 ### Planned and actual valve position

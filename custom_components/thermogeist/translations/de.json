@@ -296,6 +296,9 @@
       "thermostat_valve_position": {
         "name": "Ventilstellung {thermostat}"
       },
+      "thermostat_minimum_opening": {
+        "name": "Mindestöffnung {thermostat}"
+      },
       "heat_from_devices": {
         "name": "Wärme aus Geräten"
       },

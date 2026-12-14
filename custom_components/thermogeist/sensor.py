@@ -434,6 +434,8 @@ async def async_setup_entry(
         thermostat_sensors: list[SensorEntity] = [ThermostatKindSensor(entry, thermostat_id)]
         if Role.VALVE_READ in thermostat.roles or derives_valve(thermostat.roles):
             thermostat_sensors.append(ThermostatValveSensor(entry, thermostat_id))
+        if thermostat.kind is Kind.VALVE:
+            thermostat_sensors.append(ThermostatMinimumSensor(entry, thermostat_id))
         # A device belongs to one sub-entry: thermostat sensors live on the room device, so they
         # are registered under the room's sub-entry. Removed thermostats are cleaned up on setup.
         async_add_entities(thermostat_sensors, config_subentry_id=thermostat.room_id)
@@ -626,6 +628,33 @@ class ThermostatValveSensor(ThermostatEntity, SensorEntity):
     @callback
     def _source_changed(self, _event: Event[EventStateChangedData]) -> None:
         self.async_write_ha_state()
+
+
+class ThermostatMinimumSensor(ThermostatEntity, SensorEntity):
+    """CTL-026: this valve's own minimum opening, its opening point plus the house setting."""
+
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, entry: ThermogeistConfigEntry, thermostat_id: str) -> None:
+        super().__init__(entry, thermostat_id, "thermostat_minimum_opening")
+
+    @property
+    def native_value(self) -> float:
+        return self.runtime.thermostat_minimum_pct(self._thermostat_id)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        entered = self.thermostat.opening_point_pct is not None
+        above = self.runtime.min_opening_above_pct()
+        return {
+            "opening_point_pct": self.runtime.thermostat_opening_point_pct(self._thermostat_id),
+            "opening_point_source": "entered" if entered else "default",
+            "above_opening_point_pct": above,
+            "closes_fully": above <= 0,
+            "source": "house_value",
+        }
 
 
 class HeaterStageSensor(HeaterEntity, SensorEntity):
