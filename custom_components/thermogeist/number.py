@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Editable control settings of the house and window delays of rooms (CTL-014, RUL-002, RUL-014)."""
+"""Editable control settings of the house and window delays of rooms (CTL-014, RUL-014, RUL-052)."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -24,6 +24,9 @@ UNITS: dict[ControlSetting, str] = {
     ControlSetting.WINDOW_CLOSE_AFTER: UnitOfTime.SECONDS,
     ControlSetting.WINDOW_RESUME_AFTER: UnitOfTime.SECONDS,
     ControlSetting.VALVE_FLOW_AT_20: PERCENTAGE,
+    ControlSetting.HOLIDAY_SETBACK: KELVIN_DIFFERENCE,
+    ControlSetting.HOLIDAY_FLOOR: UnitOfTemperature.CELSIUS,
+    ControlSetting.HOLIDAY_PREHEAT: UnitOfTime.HOURS,
 }
 
 

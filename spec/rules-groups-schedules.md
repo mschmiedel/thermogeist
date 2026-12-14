@@ -8,7 +8,7 @@
 | RUL-002 | Every setting shows its effective source ("inherited from house", "set in group Bedrooms", "overridden in room"). | planned |
 | RUL-003 | Central mode for the whole house: `auto` / `stop` / `frost_protection`. Survives restarts. Default `auto`. | implemented |
 | RUL-004 | Frost protection setpoint 7 °C (named constant). Common TRV frost settings are 5–8 °C; 7 °C keeps a margin for poorly insulated rooms. | implemented |
-| RUL-005 | Central mode `holiday`. | planned |
+| RUL-005 | Central mode `holiday` for absences of several days (RUL-050 to RUL-057). | implemented |
 
 ## Rules
 
@@ -20,6 +20,24 @@
 | RUL-011 | Away: setback, limited to max. 2 K in the heat-pump profile. | planned |
 | RUL-012 | Start-up delay after an HA restart until devices are available (`startup_hold`). | implemented |
 | RUL-013 | Sensor failure: the room's reason is `safety_sensor_stale` when the room temperature sensor has been unavailable (or not a number) for 15 min (`SENSOR_UNAVAILABLE_AFTER`), or has not reported a valid value for 6 h (`SENSOR_SILENT_AFTER`). Many sensors report only when the value changes (field finding: SwitchBot Meter Plus stayed silent for up to 4.4 h in a calm night with a working battery, and six rooms fell to the safe position for up to 5.5 h with a 60-minute limit); a dead battery or lost radio shows up as *unavailable* in Home Assistant within minutes. The 6 h limit still catches a sensor that freezes without becoming unavailable. A sensor that is unavailable at start-up gets the full grace period. The safe state is the minimum opening. Attributes say which limit applied (`cause: unavailable` or `silent`). | implemented |
+
+## Holiday
+
+A holiday saves energy only when the house really cools down, which takes days, not hours
+(heat pump houses cool by a few tenths of a kelvin in a working day). So the holiday is a mode
+for absences of several days with a deeper setback than the profile's max. setback (CTL-010),
+and the house heats up again in time before the end. Short absences are RUL-011.
+
+| ID | Requirement | Status |
+|---|---|---|
+| RUL-050 | **Start and end.** The holiday starts when the central mode is set to `holiday`. The house has a date-and-time entity *Holiday until*. The end is stored and survives restarts. If the end lies in the past (or is unset) when the holiday is selected, the holiday has no end and is cleared; it then lasts until the central mode is changed. A button *Holiday: no end date* clears the end. | implemented |
+| RUL-051 | **Holiday target per room:** room setpoint minus the *holiday setback*, but not below the *holiday floor*, and never above the room's own setpoint: `min(setpoint, max(setpoint − setback, floor))`. Example with 4 K and 15 °C: 22 → 18, 21 → 17, 17 → 15, 12 → 12. The floor protects cool rooms from damp walls and mould: below about 15 °C the risk rises clearly on cold outer walls, while the frost protection (7 °C) only protects against frost. A room set lower on purpose (store room at 12 °C) is not heated up to the floor. | implemented |
+| RUL-052 | **Settings** on the house device, editable like the other control settings (CTL-014): *holiday setback* (default 4 K for every heating type, 0–8 K, `HOLIDAY_SETBACK_K`: a holiday lasts days and the house heats up in time before the end, so the 2 K limit of the heat-pump profile for short setbacks does not apply), *holiday floor* (default 15 °C, 7–20 °C, `HOLIDAY_FLOOR_C`), *holiday heat-up time* (heat pump 24 h, boiler 8 h, direct electric 4 h, 0–72 h). The heat-up times are starting values: a heat pump brings a cooled house back slowly at a low flow temperature, a boiler and electric heaters faster. They are replaced by the learned heat-up rate later (LRN-005). | implemented |
+| RUL-053 | **Heating up before the end.** From *end − heat-up time* the rooms aim for their room setpoint again (reason `holiday_preheat`), so the house is warm on arrival. A house logbook entry marks the start. A house sensor *Heating up from* (timestamp) shows when that is, unknown without an end. Without an end there is no heating up in advance. | implemented |
+| RUL-054 | **End.** At the end the central mode goes back to `auto` by itself, the end and all room overrides of the holiday (RUL-055) are cleared, and a house logbook entry says so. If Home Assistant was off at the end, this happens right after the start. Changing the central mode by hand also clears the room overrides. | implemented |
+| RUL-055 | **Turning a thermostat during the holiday.** The display of a valve-based thermostat shows the holiday target (OVR-004), so a turned knob means that target: the value becomes the room's target until the holiday ends (19 °C → the room heats to 19 °C, 10 °C → it stays at 10 °C), the room setpoint stays unchanged and applies again with the heating up. Reason `holiday` with parameter `manual`, plus a logbook entry. During the heating up the display shows the room setpoint again, so a turned knob changes the room setpoint as usual (OVR-001). Setpoint thermostats keep ignoring their knob (OVR-004). A change of the room setpoint in Home Assistant during the holiday changes the room setpoint, which applies after the holiday; the room's climate entity shows the room setpoint, not the holiday target. Room overrides survive restarts. | implemented |
+| RUL-056 | **Visible.** Reasons `holiday` (notice; parameters `setback_k`, `floor_c`, `until`, `manual`) and `holiday_preheat` (info; `until`) with FAQ pages. The room's target sensor shows the holiday target; the thermostats get it as setpoint (ACT-041, ACT-050). The room's climate entity has the attributes `effective_target` and `active_reason`, so a thermostat card can show what applies right now (also for frost protection and open windows). | implemented |
+| RUL-057 | **Precedence.** Safety, central stop and frost protection win over the holiday. An open window wins, too: the valve closes as usual (RUL-010). Learning pauses, because the reason is not `setpoint` (LRN-030). | implemented |
 
 ## Schedules
 
@@ -34,11 +52,12 @@
 With several reasons active at once (highest first):
 
 1. Safety (sensor failure, frost protection)
-2. Central mode (stop, holiday)
+2. Central mode stop and frost protection
 3. Window
-4. User override
-5. Away
-6. Schedule
+4. Holiday, with its room overrides (RUL-055)
+5. User override
+6. Away
+7. Schedule
 
 | ID | Requirement | Status |
 |---|---|---|

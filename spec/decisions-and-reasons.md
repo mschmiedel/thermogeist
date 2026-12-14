@@ -37,6 +37,8 @@ is created as a `Decision` at one central place.
 | `startup_hold` | info | "Home Assistant starting: control waits 90 s for devices" |
 | `central_stop` | notice | "Heating stopped for the whole house" |
 | `frost_protection` | notice | "Frost protection active: 7.0 °C" |
+| `holiday` | notice | "Holiday until 12 Jan 18:00: 17.0 °C (setpoint 21.0 °C − 4 K)" |
+| `holiday_preheat` | info | "Holiday ends 12 Jan 18:00: heating up to 21.0 °C" |
 | `safety_sensor_stale` | safety | "Temperature sensor silent for 62 min (limit 60 min): valve set to minimum opening" |
 | `device_overrides_valve` | safety | "Thermostat Gästebad keeps changing its valve position: room switched back to observe" |
 | `device_overtemp_guard` | notice | "Room above setpoint: thermostat limits on its own" |

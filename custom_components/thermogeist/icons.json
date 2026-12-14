@@ -6,7 +6,8 @@
         "state": {
           "auto": "mdi:home-automation",
           "stop": "mdi:power",
-          "frost_protection": "mdi:snowflake-thermometer"
+          "frost_protection": "mdi:snowflake-thermometer",
+          "holiday": "mdi:bag-suitcase-outline"
         }
       }
     },
@@ -31,6 +32,15 @@
       },
       "valve_flow_at_20": {
         "default": "mdi:water-percent"
+      },
+      "holiday_setback": {
+        "default": "mdi:thermometer-minus"
+      },
+      "holiday_floor": {
+        "default": "mdi:thermometer-low"
+      },
+      "holiday_preheat": {
+        "default": "mdi:clock-start"
       }
     },
     "button": {
@@ -45,6 +55,9 @@
       },
       "unlock_child_lock": {
         "default": "mdi:lock-open-variant-outline"
+      },
+      "clear_holiday_end": {
+        "default": "mdi:calendar-remove-outline"
       }
     },
     "sensor": {
@@ -159,6 +172,9 @@
       },
       "planned_heat_share": {
         "default": "mdi:fire"
+      },
+      "holiday_preheat_from": {
+        "default": "mdi:radiator"
       }
     },
     "switch": {
@@ -188,6 +204,11 @@
         "state": {
           "on": "mdi:radiator-disabled"
         }
+      }
+    },
+    "datetime": {
+      "holiday_until": {
+        "default": "mdi:calendar-end"
       }
     }
   }

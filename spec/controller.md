@@ -38,11 +38,14 @@ users can see what their heating type implies.
 | Max. valve change per 30 min | 10 % | 30 % | 100 % | Heat pump: slow and calm; electric: cycling needs full steps |
 | Max. setback | 2 K | 4 K | 4 K | Heat pump: deep setbacks cost more to recover than they save |
 | Valve flow at 20 % | 30 % | 30 % | 30 % | A property of the valves, not of the heat generator (CTL-036) |
+| Holiday setback | 4 K | 4 K | 4 K | Several days away: the house really cools down; heating up starts in time (RUL-052) |
+| Holiday floor | 15 °C | 15 °C | 15 °C | Below about 15 °C cold outer walls get damp (RUL-051) |
+| Holiday heat-up time | 24 h | 8 h | 4 h | A heat pump recovers slowly at a low flow temperature (RUL-052) |
 
 | ID | Requirement | Status |
 |---|---|---|
 | CTL-013 | The profile for a heating type provides the default values above. | implemented |
-| CTL-014 | The values above are editable on the house device (number entities, category configuration). A changed value overrides the profile until reset; attribute `source` shows `profile` or `user`. A button resets all of them to the profile. Changing the heating type keeps user values; untouched values follow the new profile. Allowed ranges: minimum opening above the opening point 0–50 % (`MAX_MIN_OPENING_ABOVE_PCT`: with the highest opening point, 20 %, that is 70 %, more than any heat pump needs), dead band 0–2 K, max. change 1–100 % per 30 min, max. setback 0–6 K, valve flow at 20 % 12–90 % (`MIN_FLOW_AT_REFERENCE_PCT`, `MAX_FLOW_AT_REFERENCE_PCT`: from a valve whose flow nearly follows its stroke to one that is nearly open after the first millimetre). | implemented |
+| CTL-014 | The values above are editable on the house device (number entities, category configuration). A changed value overrides the profile until reset; attribute `source` shows `profile` or `user`. A button resets all of them to the profile. Changing the heating type keeps user values; untouched values follow the new profile. Allowed ranges: minimum opening above the opening point 0–50 % (`MAX_MIN_OPENING_ABOVE_PCT`: with the highest opening point, 20 %, that is 70 %, more than any heat pump needs), dead band 0–2 K, max. change 1–100 % per 30 min, max. setback 0–6 K, holiday setback 0–8 K, holiday floor 7–20 °C, holiday heat-up time 0–72 h, valve flow at 20 % 12–90 % (`MIN_FLOW_AT_REFERENCE_PCT`, `MAX_FLOW_AT_REFERENCE_PCT`: from a valve whose flow nearly follows its stroke to one that is nearly open after the first millimetre). | implemented |
 
 ## Controller details (M3)
 

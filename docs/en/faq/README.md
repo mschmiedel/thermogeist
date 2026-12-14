@@ -9,6 +9,8 @@ Each page explains one reason Thermogeist can show for a room.
 - [Frost protection (central mode)](frost_protection.md) – `frost_protection`
 - [Temperature sensor silent](safety_sensor_stale.md) – `safety_sensor_stale`
 - [Window open](window_open.md) – `window_open`
+- [Holiday](holiday.md) – `holiday`
+- [Heating up before the holiday ends](holiday_preheat.md) – `holiday_preheat`
 - [Waiting after restart](startup_hold.md) – `startup_hold`
 - [Thermostat regulates on its own](device_overrides_valve.md) – `device_overrides_valve`
 - [Thermostat not calibrated](thermostat_not_calibrated.md) – repair issue *… is not calibrated*

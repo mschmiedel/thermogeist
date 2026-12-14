@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
 
+from .holiday import Holiday, HolidayPhase, holiday_target_c
 from .house import FROST_PROTECTION_SETPOINT_C, CentralMode
 from .time_provider import TimeProvider
 
@@ -29,6 +30,8 @@ class ReasonCode(StrEnum):
     FROST_PROTECTION = "frost_protection"
     SAFETY_SENSOR_STALE = "safety_sensor_stale"
     WINDOW_OPEN = "window_open"
+    HOLIDAY = "holiday"
+    HOLIDAY_PREHEAT = "holiday_preheat"
     STARTUP_HOLD = "startup_hold"
     DEVICE_OVERRIDES_VALVE = "device_overrides_valve"
 
@@ -39,6 +42,8 @@ CATALOGUE: dict[ReasonCode, Severity] = {
     ReasonCode.FROST_PROTECTION: Severity.NOTICE,
     ReasonCode.SAFETY_SENSOR_STALE: Severity.SAFETY,
     ReasonCode.WINDOW_OPEN: Severity.NOTICE,
+    ReasonCode.HOLIDAY: Severity.NOTICE,
+    ReasonCode.HOLIDAY_PREHEAT: Severity.INFO,
     ReasonCode.STARTUP_HOLD: Severity.INFO,
     # Thermostat-level: reported in the logbook and as a repair issue, not as a room reason.
     ReasonCode.DEVICE_OVERRIDES_VALVE: Severity.SAFETY,
@@ -87,6 +92,10 @@ class RoomInputs:
     room_temperature_c: float | None = None
     frost_guard_was_active: bool = False
     """RUL-015: hysteresis state of the frost guard from the previous decision."""
+    holiday: Holiday | None = None
+    """RUL-050: the holiday settings; only used while the central mode is ``holiday``."""
+    holiday_manual_c: float | None = None
+    """RUL-055: target set at the thermostat during the holiday, for this room."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,7 +114,7 @@ class Decision:
 
 
 def decide_room(inputs: RoomInputs, clock: TimeProvider) -> Decision:
-    """Apply the fixed precedence (RUL-030): safety, central mode, window, user setpoint."""
+    """Apply the fixed precedence (RUL-030): safety, central mode, window, holiday, setpoint."""
     now = clock.now()
     if (params := sensor_failure(inputs, now)) is not None:
         return Decision(ReasonCode.SAFETY_SENSOR_STALE, inputs.user_setpoint_c, now, params)
@@ -125,11 +134,36 @@ def decide_room(inputs: RoomInputs, clock: TimeProvider) -> Decision:
         if frost_guard_active(inputs):
             params["frost_guard"] = "on"
         return Decision(ReasonCode.WINDOW_OPEN, FROST_PROTECTION_SETPOINT_C, now, params)
+    if (holiday := holiday_decision(inputs, now)) is not None:
+        return holiday
     if inputs.startup_hold:
         return Decision(ReasonCode.STARTUP_HOLD, inputs.user_setpoint_c, now)
     return Decision(
         ReasonCode.SETPOINT, inputs.user_setpoint_c, now, {"setpoint": inputs.user_setpoint_c}
     )
+
+
+def holiday_decision(inputs: RoomInputs, now: datetime) -> Decision | None:
+    """RUL-051 to RUL-055: the holiday target, or the room setpoint while heating up."""
+    holiday = inputs.holiday
+    if inputs.central_mode is not CentralMode.HOLIDAY or holiday is None:
+        return None
+    phase = holiday.phase(now)
+    if phase is HolidayPhase.OVER:
+        return None  # RUL-054: the house goes back to auto; until then the setpoint applies
+    params: dict[str, float | str] = {}
+    if holiday.until is not None:
+        params["until"] = holiday.until.isoformat()
+    if phase is HolidayPhase.PREHEAT:
+        params["setpoint"] = inputs.user_setpoint_c
+        return Decision(ReasonCode.HOLIDAY_PREHEAT, inputs.user_setpoint_c, now, params)
+    if inputs.holiday_manual_c is not None:
+        params["manual"] = inputs.holiday_manual_c
+        return Decision(ReasonCode.HOLIDAY, inputs.holiday_manual_c, now, params)
+    params["setback_k"] = holiday.setback_k
+    params["floor_c"] = holiday.floor_c
+    target = holiday_target_c(inputs.user_setpoint_c, holiday.setback_k, holiday.floor_c)
+    return Decision(ReasonCode.HOLIDAY, target, now, params)
 
 
 def sensor_failure(inputs: RoomInputs, now: datetime) -> dict[str, float | str] | None:

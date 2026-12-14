@@ -75,6 +75,7 @@ from .core.heater import (
     parse_stage,
     stage_plan,
 )
+from .core.holiday import Holiday, HolidayPhase
 from .core.house import FROST_PROTECTION_SETPOINT_C, CentralMode, HeatingType, House
 from .core.learning import (
     LOGBOOK_CHANGE_PCT,
@@ -245,6 +246,11 @@ class HouseRuntime:
         self._started = False
         self.house = house
         self.central_mode = CentralMode.AUTO
+        self.holiday_until: datetime | None = None
+        """RUL-050: end of the holiday; None means no end."""
+        self.holiday_manual: dict[str, float] = {}
+        """RUL-055: targets set at a thermostat during the holiday, per room."""
+        self._holiday_phase: HolidayPhase | None = None
         self.overrides: dict[ControlSetting, float] = {}
         self.room_overrides: dict[str, dict[ControlSetting, float]] = {}
         """RUL-014: window delays set on a room."""
@@ -325,6 +331,14 @@ class HouseRuntime:
                     # CTL-045: other valves; start fresh from the heat demand.
                     continue
                 self.rooms[room_id].controller.restore(snapshot, saved, self._clock.now())
+        holiday = stored.get("holiday", {})
+        if until := holiday.get("until"):
+            self.holiday_until = datetime.fromisoformat(until)
+        self.holiday_manual = {
+            room_id: float(value)
+            for room_id, value in holiday.get("manual", {}).items()
+            if room_id in self.rooms
+        }
         for room_id, setpoint in stored.get("setpoints", {}).items():
             if room_id in self.rooms:
                 self.rooms[room_id].user_setpoint_c = float(setpoint)
@@ -471,9 +485,82 @@ class HouseRuntime:
         self._reevaluate()
 
     @callback
-    def set_central_mode(self, mode: CentralMode) -> None:
+    def set_central_mode(self, mode: CentralMode, *, restored: bool = False) -> None:
+        """RUL-003; RUL-050, RUL-054: a holiday chosen by hand starts without room overrides."""
+        if not restored and mode is not self.central_mode:
+            self.holiday_manual.clear()
+            until = self.holiday_until
+            if mode is CentralMode.HOLIDAY and until is not None and until <= self._clock.now():
+                self.holiday_until = None  # an end in the past means: no end
+            self._holiday_phase = None
+            self._save_later()
         self.central_mode = mode
         self._reevaluate()
+
+    def holiday(self) -> Holiday | None:
+        """RUL-050 to RUL-053: the effective holiday, None outside the holiday mode."""
+        if self.central_mode is not CentralMode.HOLIDAY:
+            return None
+        settings = self.settings()
+        return Holiday(
+            until=self.holiday_until,
+            setback_k=settings[ControlSetting.HOLIDAY_SETBACK].value,
+            floor_c=settings[ControlSetting.HOLIDAY_FLOOR].value,
+            preheat=timedelta(hours=settings[ControlSetting.HOLIDAY_PREHEAT].value),
+        )
+
+    def holiday_preheat_from(self) -> datetime | None:
+        """RUL-053: when heating up starts; shown as soon as an end is set."""
+        if self.holiday_until is None:
+            return None
+        hours = self.settings()[ControlSetting.HOLIDAY_PREHEAT].value
+        return self.holiday_until - timedelta(hours=hours)
+
+    def holiday_away(self) -> bool:
+        """RUL-055: the holiday target applies (not heating up yet)."""
+        holiday = self.holiday()
+        return holiday is not None and holiday.phase(self._clock.now()) is HolidayPhase.AWAY
+
+    async def async_set_holiday_until(self, until: datetime | None) -> None:
+        self.holiday_until = until
+        await self._save()
+        self._reevaluate()
+
+    async def async_set_holiday_manual(self, room_id: str, target_c: float) -> None:
+        """RUL-055: a turned thermostat sets the room's target until the holiday ends."""
+        self.holiday_manual[room_id] = target_c
+        await self._save()
+        self._reevaluate()
+
+    @callback
+    def _check_holiday(self) -> None:
+        """RUL-053, RUL-054: log the heating up, and end the holiday at its end."""
+        holiday = self.holiday()
+        if holiday is None:
+            self._holiday_phase = None
+            return
+        phase = holiday.phase(self._clock.now())
+        if phase is HolidayPhase.OVER:
+            self.central_mode = CentralMode.AUTO
+            self.holiday_until = None
+            self.holiday_manual.clear()
+            self._holiday_phase = None
+            self._save_later()
+            self._hass.async_create_task(
+                self.control.async_logbook(self.house.name, "logbook_holiday_ended")
+            )
+            return
+        if phase is HolidayPhase.PREHEAT and self._holiday_phase is HolidayPhase.AWAY:
+            self._hass.async_create_task(
+                self.control.async_logbook(
+                    self.house.name,
+                    "logbook_holiday_preheat",
+                    until=dt_util.as_local(holiday.until).strftime("%Y-%m-%d %H:%M")
+                    if holiday.until
+                    else "",
+                )
+            )
+        self._holiday_phase = phase
 
     async def async_set_room_setpoint(self, room_id: str, setpoint_c: float) -> None:
         self.rooms[room_id].user_setpoint_c = setpoint_c
@@ -992,6 +1079,8 @@ class HouseRuntime:
         spread = self.spread_k(flow)
         settings = self.controller_settings()
         self._sample_heaters()
+        self._check_holiday()
+        holiday = self.holiday()
         for room_id, state in self.rooms.items():
             before = state.decision
             previous = before.code if before else None
@@ -1014,6 +1103,8 @@ class HouseRuntime:
                     ),
                     room_temperature_c=state.current_temperature_c,
                     frost_guard_was_active=guard_before,
+                    holiday=holiday,
+                    holiday_manual_c=self.holiday_manual.get(room_id),
                 ),
                 self._clock,
             )
@@ -1301,6 +1392,10 @@ class HouseRuntime:
                     for rid, values in self.room_overrides.items()
                 },
                 "setpoints": {rid: s.user_setpoint_c for rid, s in self.rooms.items()},
+                "holiday": {
+                    "until": self.holiday_until.isoformat() if self.holiday_until else None,
+                    "manual": dict(self.holiday_manual),
+                },
                 "sizing": {
                     "curve": [
                         [h.hour.isoformat(), round(h.outdoor_c, 2), round(h.flow_c, 2)]

@@ -231,7 +231,8 @@
         "state": {
           "auto": "Automatisch",
           "stop": "Aus",
-          "frost_protection": "Frostschutz"
+          "frost_protection": "Frostschutz",
+          "holiday": "Urlaub"
         }
       }
     },
@@ -265,7 +266,9 @@
           "safety_sensor_stale": "Temperatursensor meldet sich nicht",
           "window_open": "Fenster offen",
           "startup_hold": "Wartet nach Neustart",
-          "device_overrides_valve": "Thermostat regelt selbst"
+          "device_overrides_valve": "Thermostat regelt selbst",
+          "holiday": "Urlaub",
+          "holiday_preheat": "Aufheizen vor Urlaubsende"
         }
       },
       "target_setpoint": {
@@ -347,6 +350,9 @@
       },
       "planned_heat_share": {
         "name": "Geplanter Wärmeanteil"
+      },
+      "holiday_preheat_from": {
+        "name": "Wiederaufheizen ab"
       }
     },
     "number": {
@@ -370,6 +376,15 @@
       },
       "valve_flow_at_20": {
         "name": "Ventil-Durchfluss bei 20 %"
+      },
+      "holiday_setback": {
+        "name": "Urlaubsabsenkung"
+      },
+      "holiday_floor": {
+        "name": "Urlaub: Untergrenze"
+      },
+      "holiday_preheat": {
+        "name": "Urlaub: Vorlaufzeit Aufheizen"
       }
     },
     "button": {
@@ -384,6 +399,9 @@
       },
       "unlock_child_lock": {
         "name": "Kindersicherung: 30 Min. aus"
+      },
+      "clear_holiday_end": {
+        "name": "Urlaub: kein Enddatum"
       }
     },
     "switch": {
@@ -400,6 +418,11 @@
       },
       "heater_not_running": {
         "name": "{heater} läuft nicht"
+      }
+    },
+    "datetime": {
+      "holiday_until": {
+        "name": "Urlaub bis"
       }
     }
   },
@@ -769,6 +792,15 @@
     },
     "logbook_heater_not_running": {
       "message": "{heater} ist eingeschaltet, läuft aber nicht"
+    },
+    "logbook_holiday_ended": {
+      "message": "Urlaub vorbei: zurück auf Automatisch"
+    },
+    "logbook_holiday_preheat": {
+      "message": "Urlaub endet {until}: Räume heizen auf ihren Sollwert auf"
+    },
+    "logbook_holiday_manual_setpoint": {
+      "message": "an {thermostat} auf {setpoint} °C gestellt; gilt bis Urlaubsende, der Raum-Sollwert bleibt"
     }
   },
   "issues": {

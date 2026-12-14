@@ -231,7 +231,8 @@
         "state": {
           "auto": "Auto",
           "stop": "Stop",
-          "frost_protection": "Frost protection"
+          "frost_protection": "Frost protection",
+          "holiday": "Holiday"
         }
       }
     },
@@ -265,7 +266,9 @@
           "safety_sensor_stale": "Temperature sensor silent",
           "window_open": "Window open",
           "startup_hold": "Waiting after restart",
-          "device_overrides_valve": "Thermostat regulates on its own"
+          "device_overrides_valve": "Thermostat regulates on its own",
+          "holiday": "Holiday",
+          "holiday_preheat": "Heating up before the holiday ends"
         }
       },
       "target_setpoint": {
@@ -347,6 +350,9 @@
       },
       "planned_heat_share": {
         "name": "Planned heat share"
+      },
+      "holiday_preheat_from": {
+        "name": "Heating up from"
       }
     },
     "number": {
@@ -370,6 +376,15 @@
       },
       "valve_flow_at_20": {
         "name": "Valve flow at 20 %"
+      },
+      "holiday_setback": {
+        "name": "Holiday setback"
+      },
+      "holiday_floor": {
+        "name": "Holiday floor"
+      },
+      "holiday_preheat": {
+        "name": "Holiday heat-up time"
       }
     },
     "button": {
@@ -384,6 +399,9 @@
       },
       "unlock_child_lock": {
         "name": "Child lock: off for 30 min"
+      },
+      "clear_holiday_end": {
+        "name": "Holiday: no end date"
       }
     },
     "switch": {
@@ -400,6 +418,11 @@
       },
       "heater_not_running": {
         "name": "{heater} not running"
+      }
+    },
+    "datetime": {
+      "holiday_until": {
+        "name": "Holiday until"
       }
     }
   },
@@ -769,6 +792,15 @@
     },
     "logbook_heater_not_running": {
       "message": "{heater} is switched on but does not run"
+    },
+    "logbook_holiday_ended": {
+      "message": "holiday over: back to automatic"
+    },
+    "logbook_holiday_preheat": {
+      "message": "holiday ends {until}: heating up to the room setpoints"
+    },
+    "logbook_holiday_manual_setpoint": {
+      "message": "set to {setpoint} °C on {thermostat}; applies until the holiday ends, the room setpoint stays"
     }
   },
   "issues": {

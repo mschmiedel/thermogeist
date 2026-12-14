@@ -576,6 +576,16 @@ class ControlManager:
         control.last_setpoint_c = value
         room_setpoint = round_setpoint(value)
         room_name = self._rooms[thermostat.room_id].room.name
+        if self._runtime.holiday_away():
+            # RUL-055: the display showed the holiday target; the room setpoint stays.
+            await self.async_logbook(
+                room_name,
+                "logbook_holiday_manual_setpoint",
+                thermostat=thermostat.name,
+                setpoint=room_setpoint,
+            )
+            await self._runtime.async_set_holiday_manual(thermostat.room_id, room_setpoint)
+            return
         await self.async_logbook(
             room_name, "logbook_manual_setpoint", thermostat=thermostat.name, setpoint=room_setpoint
         )

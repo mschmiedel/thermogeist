@@ -12,7 +12,10 @@ shows no value. Diagnostic and configuration entities are on the device page und
 
 | Entity | Meaning | When it exists | Unknown when |
 |---|---|---|---|
-| Central mode | *Auto*, *Stop* or *Frost protection* for the whole house. Survives restarts. | always | – |
+| Central mode | *Auto*, *Stop*, *Frost protection* or *Holiday* ([Holiday](holiday.md)) for the whole house. Survives restarts. | always | – |
+| Holiday until | When the holiday ends; the central mode then goes back to *Auto*. | always | no end set |
+| Heating up from | When the rooms start heating up before the holiday ends. | always | no end set |
+| Holiday: no end date | Button: clears *Holiday until*. | always | – |
 | Heating type | Heat pump, boiler or direct electric – decides how calmly Thermogeist regulates. Diagnostic. | always | – |
 | Heat load | The heat load you entered, in kW: what the house needs on the coldest design day. A fixed planning value, not what is needed right now (see *Heat demand of rooms* below). Diagnostic. | always | no heat load entered |
 | Design outdoor temperature | The outdoor temperature the heat load was calculated for. Diagnostic. | always | not entered |
@@ -36,6 +39,7 @@ The three sums cover the same rooms, so you can compare them directly. A room wh
 | Max. valve change per 30 min | How far a valve moves at most within 30 minutes, in percentage points. Heat pump 10: from 40 % to 70 % takes at least an hour and a half. So the water flow changes only slowly and the heat pump runs evenly. Exceptions: after a window closes or a safety shutdown ends the valve goes straight back to the plan, and a room that is too warm is never opened further. Configuration. | always | – |
 | Max. setback | For schedules and *Away*: how many kelvin cooler a room may get at most. Heat pump 2 K, because a deep setback costs more to heat up again than it saves. **No effect yet** – schedules are planned. Configuration. | always | – |
 | Valve flow at 20 % | How quickly your valves open: the share of the full water flow at 20 % valve position. Default 30 %, the same for every heating type. Valve inserts let much of the water through in the first millimetres, more so with a presetting. Thermogeist uses it to plan the valves and to estimate the heat output ([details](#estimated-radiator-output)). If your rooms stay too warm at small valve positions, your valves open more quickly: try 40–50 %. If they stay too cold, try 20 %. Changing it makes the rooms start learning their *Learned demand* again. Range 12–90 %. Configuration. | always | – |
+| Holiday setback, Holiday floor, Holiday heat-up time | How much cooler rooms get during a holiday (4 K, not below 15 °C) and how long before its end they heat up again (heat pump 24 h, boiler 8 h, electric 4 h) ([Holiday](holiday.md#settings)). Configuration. | always | – |
 | Window: close after, Window: resume heating after | House defaults for all rooms with window contacts, in seconds. Configuration. | always | – |
 | Reset control settings to profile | Button: all control settings back to the defaults of the heating type. Configuration. | always | – |
 
@@ -47,7 +51,7 @@ heating type ([table](getting-started.md#what-you-see-afterwards)). The attribut
 
 | Entity | Meaning | When it exists | Unknown when |
 |---|---|---|---|
-| Climate (named like the room) | Room temperature and the setpoint you set (5–30 °C). Use it in dashboards and with voice assistants. | always | – (temperature unknown while the room sensor has no value) |
+| Climate (named like the room) | Room temperature and the setpoint you set (5–30 °C). Use it in dashboards and with voice assistants. Attributes `effective_target` (what the room aims for right now, e.g. the holiday target) and `active_reason`. | always | – (temperature unknown while the room sensor has no value) |
 | Control | Switch: off = Thermogeist only observes, on = it writes to the thermostats or switches the heaters. Attribute `can_control`. | always | unavailable while the room has neither thermostat nor heater |
 | Active reason | Why the room aims for its current target, with an [FAQ page](faq/README.md) per reason. Attributes: `severity`, `since`, `faq` and the reason's numbers. | always | – |
 | Target temperature | What the room aims for right now, e.g. 7 °C while a window is open. | always | the room should not heat (central *Stop*) |

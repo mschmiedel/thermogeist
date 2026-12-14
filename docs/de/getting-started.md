@@ -115,7 +115,7 @@ Du kannst mehrere Häuser anlegen, zum Beispiel eine Einliegerwohnung mit eigene
 
 Thermogeist legt ein Gerät für dein Haus an:
 
-- **Zentralmodus** – *Automatisch*, *Aus* oder *Frostschutz* für das ganze Haus. Die Einstellung
+- **Zentralmodus** – *Automatisch*, *Aus*, *Frostschutz* oder [*Urlaub*](holiday.md) für das ganze Haus. Die Einstellung
   bleibt auch nach einem Neustart erhalten.
 - **Regelwerte** – vier Werte, die du direkt auf der Geräteseite ändern kannst. Sie starten
   mit den Voreinstellungen deiner Heizungsart; das Attribut `source` zeigt `profile` oder `user`.
