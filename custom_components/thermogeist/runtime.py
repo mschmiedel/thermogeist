@@ -487,6 +487,7 @@ class HouseRuntime:
     @callback
     def set_central_mode(self, mode: CentralMode, *, restored: bool = False) -> None:
         """RUL-003; RUL-050, RUL-054: a holiday chosen by hand starts without room overrides."""
+        started = not restored and mode is not self.central_mode and mode is CentralMode.HOLIDAY
         if not restored and mode is not self.central_mode:
             self.holiday_manual.clear()
             until = self.holiday_until
@@ -495,7 +496,30 @@ class HouseRuntime:
             self._holiday_phase = None
             self._save_later()
         self.central_mode = mode
+        if started:
+            self._log_holiday_start()
         self._reevaluate()
+
+    @callback
+    def _log_holiday_start(self) -> None:
+        """RUL-050: one house logbook entry that says what the holiday does."""
+        holiday = self.holiday()
+        if holiday is None:
+            return
+        placeholders: dict[str, Any] = {
+            "setback": f"{holiday.setback_k:g}",
+            "floor": f"{holiday.floor_c:g}",
+        }
+        if holiday.until is None:
+            key = "logbook_holiday_started_no_end"
+        else:
+            key = "logbook_holiday_started"
+            placeholders["until"] = local_time(holiday.until)
+            preheat_from = holiday.preheat_from()
+            placeholders["preheat"] = local_time(preheat_from) if preheat_from else ""
+        self._hass.async_create_task(
+            self.control.async_logbook(self.house.name, key, **placeholders)
+        )
 
     def holiday(self) -> Holiday | None:
         """RUL-050 to RUL-053: the effective holiday, None outside the holiday mode."""
@@ -555,9 +579,7 @@ class HouseRuntime:
                 self.control.async_logbook(
                     self.house.name,
                     "logbook_holiday_preheat",
-                    until=dt_util.as_local(holiday.until).strftime("%Y-%m-%d %H:%M")
-                    if holiday.until
-                    else "",
+                    until=local_time(holiday.until) if holiday.until else "",
                 )
             )
         self._holiday_phase = phase
@@ -1423,6 +1445,11 @@ class HouseRuntime:
             | self.control.dump()
             | self.child_lock.dump()
         )
+
+
+def local_time(moment: datetime) -> str:
+    """Logbook format for a moment: local date and time, without seconds."""
+    return dt_util.as_local(moment).strftime("%Y-%m-%d %H:%M")
 
 
 def numeric_state(hass: HomeAssistant, entity_id: str) -> float | None:

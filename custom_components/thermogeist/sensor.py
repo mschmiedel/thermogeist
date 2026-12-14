@@ -23,7 +23,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from . import ThermogeistConfigEntry
 from .const import DOCS_URL
 from .core.actuator import Kind, Role, derives_valve
-from .core.decisions import ReasonCode
+from .core.decisions import ReasonCode, chain_attributes
 from .core.heater import available_w
 from .core.house import HeatingType
 from .core.room import ShareMode
@@ -227,6 +227,7 @@ def _reason_attributes(state: RoomState, runtime: HouseRuntime) -> dict[str, Any
         "since": state.reason_since.isoformat() if state.reason_since else None,
         "faq": f"{DOCS_URL}/en/faq/{decision.code.value}.md",
         **decision.params,
+        **chain_attributes(decision),
     }
 
 

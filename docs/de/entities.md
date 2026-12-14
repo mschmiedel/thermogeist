@@ -52,7 +52,7 @@ Heizungsart ([Tabelle](getting-started.md#was-du-danach-siehst)). Das Attribut `
 
 | Entität | Bedeutung | Wann vorhanden | Unbekannt, wenn |
 |---|---|---|---|
-| Klima (heißt wie der Raum) | Raumtemperatur und der Sollwert, den du einstellst (5–30 °C). Für Dashboards und Sprachassistenten. Attribute `effective_target` (worauf der Raum gerade zielt, z. B. das Urlaubsziel) und `active_reason`. | immer | – (Temperatur unbekannt, solange der Raumsensor keinen Wert hat) |
+| Klima (heißt wie der Raum) | Raumtemperatur und der Sollwert, den du einstellst (5–30 °C). Für Dashboards und Sprachassistenten. Attribute `effective_target` (worauf der Raum gerade zielt, z. B. das Urlaubsziel), `active_reason` und wie das Ziel zustande kommt: `target_explained` (z. B. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`) und `target_chain` (dieselben Schritte als Daten). Beide sind leer, solange eine Regel das Ziel ersetzt (Fenster offen, Zentralmodus *Aus*, Frostschutz, Sensorausfall). | immer | – (Temperatur unbekannt, solange der Raumsensor keinen Wert hat) |
 | Regeln | Schalter: aus = Thermogeist beobachtet nur, an = es schreibt auf die Thermostate oder schaltet die Heizungen. Attribut `can_control`. | immer | nicht verfügbar, solange der Raum weder Thermostat noch Heizung hat |
 | Aktueller Grund | Warum der Raum sein aktuelles Ziel hat, mit einer [FAQ-Seite](faq/README.md) je Grund. Attribute: `severity`, `since`, `faq` und die Zahlen zum Grund. | immer | – |
 | Zieltemperatur | Was der Raum gerade anstrebt, z. B. 7 °C bei offenem Fenster. | immer | der Raum soll nicht heizen (Zentralmodus *Aus*) |

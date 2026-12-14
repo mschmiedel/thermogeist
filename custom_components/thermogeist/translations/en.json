@@ -804,6 +804,12 @@
     },
     "logbook_holiday_manual_setpoint": {
       "message": "set to {setpoint} °C on {thermostat}; applies until the holiday ends, the room setpoint stays"
+    },
+    "logbook_holiday_started": {
+      "message": "holiday until {until}: rooms {setback} K lower, not below {floor} °C; heating up from {preheat}"
+    },
+    "logbook_holiday_started_no_end": {
+      "message": "holiday without an end date: rooms {setback} K lower, not below {floor} °C, until the central mode is changed"
     }
   },
   "issues": {

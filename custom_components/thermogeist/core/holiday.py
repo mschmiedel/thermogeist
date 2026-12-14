@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 
+from .target import Layer, LayerKind, LayerSource
+
 # RUL-052: a holiday lasts days and the house heats up in time before the end, so the 2 K limit
 # of the heat-pump profile for short setbacks does not apply.
 HOLIDAY_SETBACK_K = 4.0
@@ -48,6 +50,10 @@ class Holiday:
         return HolidayPhase.AWAY
 
 
-def holiday_target_c(setpoint_c: float, setback_k: float, floor_c: float) -> float:
-    """RUL-051: setpoint minus setback, not below the floor, never above the own setpoint."""
-    return min(setpoint_c, max(setpoint_c - setback_k, floor_c))
+def holiday_layers(base_c: float, setback_k: float, floor_c: float) -> tuple[Layer, ...]:
+    """RUL-051, RUL-060: base minus setback, not below the floor, never above the base."""
+    return (
+        Layer(LayerSource.HOLIDAY, LayerKind.SHIFT, -setback_k),
+        Layer(LayerSource.FLOOR, LayerKind.MIN, floor_c),
+        Layer(LayerSource.OWN_SETPOINT, LayerKind.MAX, base_c),
+    )

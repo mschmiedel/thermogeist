@@ -17,6 +17,9 @@ und jedes Grad weniger spart für diese Zeit grob 5–6 % Heizenergie.
 1. Setz beim Haus-Gerät **Urlaub bis** auf Tag und Uhrzeit deiner Rückkehr (optional).
 2. Stell den **Zentralmodus** auf *Urlaub*.
 
+Das Logbuch des Hauses sagt dann, was passiert, z. B. *Urlaub bis 2027-01-05 00:00: Räume 4 K
+tiefer, nicht unter 15 °C; Aufheizen ab 2027-01-04 00:00*.
+
 Das ist alles. Ohne Enddatum dauert der Urlaub, bis du den Zentralmodus wieder auf
 *Automatisch* stellst. Liegt *Urlaub bis* in der Vergangenheit, wenn du *Urlaub* wählst, wird
 es ignoriert und gelöscht. **Urlaub: kein Enddatum** löscht es jederzeit.
@@ -39,7 +42,10 @@ Schimmel kann wachsen. Der Frostschutz (7 °C) schützt nur vor Frost.
 Ein offenes Fenster schließt das Ventil weiterhin. Deine Thermostate zeigen das Urlaubsziel im
 Display. Die Klima-Entität des Raums in Home Assistant zeigt weiter den Sollwert, den du
 eingestellt hast – den, der nach dem Urlaub wieder gilt. Ihre Attribute `effective_target`
-und `active_reason` zeigen, was gerade gilt.
+und `active_reason` zeigen, was gerade gilt, und `target_explained` zeigt, wie es zustande
+kommt, z. B. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`: Jeder Schritt
+nennt seine Quelle (`holiday` = Urlaub, `floor` = Untergrenze, `own_setpoint` = eigener
+Sollwert, `manual` = am Thermostat gedreht) und das Ergebnis danach.
 
 ## Zurückkommen
 

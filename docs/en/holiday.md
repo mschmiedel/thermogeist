@@ -17,6 +17,9 @@ every degree less saves roughly 5–6 % of the heating energy for that time.
 1. On the house device, set **Holiday until** to the day and time you come back (optional).
 2. Set **Central mode** to *Holiday*.
 
+The logbook of the house then says what happens, e.g. *holiday until 2027-01-05 00:00: rooms
+4 K lower, not below 15 °C; heating up from 2027-01-04 00:00*.
+
 That is all. Without an end date, the holiday lasts until you set the central mode back to
 *Auto*. If *Holiday until* lies in the past when you choose *Holiday*, it is ignored and
 cleared. **Holiday: no end date** clears it at any time.
@@ -39,7 +42,9 @@ Frost protection (7 °C) only protects against frost.
 An open window still closes the valve. Your thermostats show the holiday target on their
 display. The room's climate entity in Home Assistant keeps showing the setpoint you set –
 the one that applies again after the holiday. Its attributes `effective_target` and
-`active_reason` show what applies right now.
+`active_reason` show what applies right now, and `target_explained` shows how it came about,
+e.g. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`: each step names its
+source (`holiday`, `floor`, `own_setpoint`, `manual`) and the result after it.
 
 ## Coming back
 

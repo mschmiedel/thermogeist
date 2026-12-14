@@ -804,6 +804,12 @@
     },
     "logbook_holiday_manual_setpoint": {
       "message": "an {thermostat} auf {setpoint} °C gestellt; gilt bis Urlaubsende, der Raum-Sollwert bleibt"
+    },
+    "logbook_holiday_started": {
+      "message": "Urlaub bis {until}: Räume {setback} K tiefer, nicht unter {floor} °C; Aufheizen ab {preheat}"
+    },
+    "logbook_holiday_started_no_end": {
+      "message": "Urlaub ohne Enddatum: Räume {setback} K tiefer, nicht unter {floor} °C, bis der Zentralmodus geändert wird"
     }
   },
   "issues": {

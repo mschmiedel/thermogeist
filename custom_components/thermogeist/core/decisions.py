@@ -10,9 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Any
 
-from .holiday import Holiday, HolidayPhase, holiday_target_c
+from .holiday import Holiday, HolidayPhase, holiday_layers
 from .house import FROST_PROTECTION_SETPOINT_C, CentralMode
+from .target import Layer, LayerKind, LayerSource, TargetChain, apply_layers
 from .time_provider import TimeProvider
 
 
@@ -107,6 +109,8 @@ class Decision:
     """None means: do not heat."""
     timestamp: datetime
     params: dict[str, float | str] = field(default_factory=dict)
+    chain: TargetChain | None = None
+    """RUL-061: how the target came about; None when a rule replaced it (window, stop …)."""
 
     @property
     def severity(self) -> Severity:
@@ -137,10 +141,25 @@ def decide_room(inputs: RoomInputs, clock: TimeProvider) -> Decision:
     if (holiday := holiday_decision(inputs, now)) is not None:
         return holiday
     if inputs.startup_hold:
-        return Decision(ReasonCode.STARTUP_HOLD, inputs.user_setpoint_c, now)
+        chain = apply_layers(inputs.user_setpoint_c, ())
+        return Decision(ReasonCode.STARTUP_HOLD, chain.target_c, now, chain=chain)
     return Decision(
-        ReasonCode.SETPOINT, inputs.user_setpoint_c, now, {"setpoint": inputs.user_setpoint_c}
+        ReasonCode.SETPOINT,
+        inputs.user_setpoint_c,
+        now,
+        {"setpoint": inputs.user_setpoint_c},
+        apply_layers(inputs.user_setpoint_c, ()),
     )
+
+
+def chain_attributes(decision: Decision | None) -> dict[str, Any]:
+    """RUL-061: the target chain for entity attributes; empty when a rule replaced the target."""
+    if decision is None or decision.chain is None:
+        return {"target_explained": None, "target_chain": None}
+    return {
+        "target_explained": decision.chain.explained(),
+        "target_chain": decision.chain.as_data(),
+    }
 
 
 def holiday_decision(inputs: RoomInputs, now: datetime) -> Decision | None:
@@ -154,16 +173,19 @@ def holiday_decision(inputs: RoomInputs, now: datetime) -> Decision | None:
     params: dict[str, float | str] = {}
     if holiday.until is not None:
         params["until"] = holiday.until.isoformat()
+    base = inputs.user_setpoint_c
     if phase is HolidayPhase.PREHEAT:
-        params["setpoint"] = inputs.user_setpoint_c
-        return Decision(ReasonCode.HOLIDAY_PREHEAT, inputs.user_setpoint_c, now, params)
-    if inputs.holiday_manual_c is not None:
-        params["manual"] = inputs.holiday_manual_c
-        return Decision(ReasonCode.HOLIDAY, inputs.holiday_manual_c, now, params)
+        params["setpoint"] = base
+        chain = apply_layers(base, ())
+        return Decision(ReasonCode.HOLIDAY_PREHEAT, chain.target_c, now, params, chain)
     params["setback_k"] = holiday.setback_k
     params["floor_c"] = holiday.floor_c
-    target = holiday_target_c(inputs.user_setpoint_c, holiday.setback_k, holiday.floor_c)
-    return Decision(ReasonCode.HOLIDAY, target, now, params)
+    layers: tuple[Layer, ...] = holiday_layers(base, holiday.setback_k, holiday.floor_c)
+    if inputs.holiday_manual_c is not None:
+        params["manual"] = inputs.holiday_manual_c
+        layers += (Layer(LayerSource.MANUAL, LayerKind.SET, inputs.holiday_manual_c),)
+    chain = apply_layers(base, layers)
+    return Decision(ReasonCode.HOLIDAY, chain.target_c, now, params, chain)
 
 
 def sensor_failure(inputs: RoomInputs, now: datetime) -> dict[str, float | str] | None:

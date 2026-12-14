@@ -21,6 +21,17 @@
 | RUL-012 | Start-up delay after an HA restart until devices are available (`startup_hold`). | implemented |
 | RUL-013 | Sensor failure: the room's reason is `safety_sensor_stale` when the room temperature sensor has been unavailable (or not a number) for 15 min (`SENSOR_UNAVAILABLE_AFTER`), or has not reported a valid value for 6 h (`SENSOR_SILENT_AFTER`). Many sensors report only when the value changes (field finding: SwitchBot Meter Plus stayed silent for up to 4.4 h in a calm night with a working battery, and six rooms fell to the safe position for up to 5.5 h with a 60-minute limit); a dead battery or lost radio shows up as *unavailable* in Home Assistant within minutes. The 6 h limit still catches a sensor that freezes without becoming unavailable. A sensor that is unavailable at start-up gets the full grace period. The safe state is the minimum opening. Attributes say which limit applied (`cause: unavailable` or `silent`). | implemented |
 
+## Target chain
+
+How a room's target comes about, shown step by step so nobody has to guess why a room aims for
+17 °C while its setpoint is 21 °C. Safety, central stop, frost protection and open windows are not
+part of the chain: they replace the target as before (RUL-030).
+
+| ID | Requirement | Status |
+|---|---|---|
+| RUL-060 | **Base and layers.** A room's target starts from its base, today the room setpoint (OVR-012). Layers are applied in a fixed order; each comes from one source and does one of three things: *shift* by a number of kelvin, *set* an absolute value (replaces the result so far), or *limit* to a minimum or maximum. Only these three kinds, so the result stays easy to follow. The holiday is the first layer: shift by − holiday setback, limit to at least the holiday floor, limit to at most the base (RUL-051, unchanged behaviour). A manual target during the holiday (RUL-055) replaces the chain's result. | implemented |
+| RUL-061 | **Visible.** The room's climate entity and its active reason carry the chain: `target_explained`, a short text such as `21 → holiday -4 K = 17 → floor ≥ 15 = 17`, and `target_chain`, the steps as data (source, kind, value, result, whether the step changed the value). A limit that did not change anything is shown as such, so it is clear which layer decided. | implemented |
+
 ## Holiday
 
 A holiday saves energy only when the house really cools down, which takes days, not hours
@@ -30,7 +41,7 @@ and the house heats up again in time before the end. Short absences are RUL-011.
 
 | ID | Requirement | Status |
 |---|---|---|
-| RUL-050 | **Start and end.** The holiday starts when the central mode is set to `holiday`. The house has a date-and-time entity *Holiday until*. The end is stored and survives restarts. If the end lies in the past (or is unset) when the holiday is selected, the holiday has no end and is cleared; it then lasts until the central mode is changed. A button *Holiday: no end date* clears the end. | implemented |
+| RUL-050 | **Start and end.** The holiday starts when the central mode is set to `holiday`. The house has a date-and-time entity *Holiday until*. The end is stored and survives restarts. If the end lies in the past (or is unset) when the holiday is selected, the holiday has no end and is cleared; it then lasts until the central mode is changed. A button *Holiday: no end date* clears the end. Starting the holiday writes one house logbook entry with what happens: the end (or "no end"), the setback, the floor and when heating up starts, e.g. "holiday until 05.01. 00:00: rooms 4 K lower, not below 15 °C; heating up from 04.01. 00:00". | implemented |
 | RUL-051 | **Holiday target per room:** room setpoint minus the *holiday setback*, but not below the *holiday floor*, and never above the room's own setpoint: `min(setpoint, max(setpoint − setback, floor))`. Example with 4 K and 15 °C: 22 → 18, 21 → 17, 17 → 15, 12 → 12. The floor protects cool rooms from damp walls and mould: below about 15 °C the risk rises clearly on cold outer walls, while the frost protection (7 °C) only protects against frost. A room set lower on purpose (store room at 12 °C) is not heated up to the floor. | implemented |
 | RUL-052 | **Settings** on the house device, editable like the other control settings (CTL-014): *holiday setback* (default 4 K for every heating type, 0–8 K, `HOLIDAY_SETBACK_K`: a holiday lasts days and the house heats up in time before the end, so the 2 K limit of the heat-pump profile for short setbacks does not apply), *holiday floor* (default 15 °C, 7–20 °C, `HOLIDAY_FLOOR_C`), *holiday heat-up time* (heat pump 24 h, boiler 8 h, direct electric 4 h, 0–72 h). The heat-up times are starting values: a heat pump brings a cooled house back slowly at a low flow temperature, a boiler and electric heaters faster. They are replaced by the learned heat-up rate later (LRN-005). | implemented |
 | RUL-053 | **Heating up before the end.** From *end − heat-up time* the rooms aim for their room setpoint again (reason `holiday_preheat`), so the house is warm on arrival. A house logbook entry marks the start. A house sensor *Heating up from* (timestamp) shows when that is, unknown without an end. Without an end there is no heating up in advance. | implemented |
