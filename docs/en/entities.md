@@ -16,6 +16,7 @@ shows no value. Diagnostic and configuration entities are on the device page und
 | Holiday until | When the holiday ends; the central mode then goes back to *Auto*. | always | no end set |
 | Heating up from | When the rooms start heating up before the holiday ends. | always | no end set |
 | Holiday: no end date | Button: clears *Holiday until*. | always | – |
+| Holiday setback active | On while the holiday target applies, off from the start of heating up: use it to lower your heat pump's curve ([Holiday](holiday.md#lower-the-heat-pump-too)). Attributes `setback_k`, `until`, `preheat_from`. | always | – |
 | Heating type | Heat pump, boiler or direct electric – decides how calmly Thermogeist regulates. Diagnostic. | always | – |
 | Heat load | The heat load you entered, in kW: what the house needs on the coldest design day. A fixed planning value, not what is needed right now (see *Heat demand of rooms* below). Diagnostic. | always | no heat load entered |
 | Design outdoor temperature | The outdoor temperature the heat load was calculated for. Diagnostic. | always | not entered |

@@ -8,7 +8,7 @@
 | RUL-002 | Every setting shows its effective source ("inherited from house", "set in group Bedrooms", "overridden in room"). | planned |
 | RUL-003 | Central mode for the whole house: `auto` / `stop` / `frost_protection`. Survives restarts. Default `auto`. | implemented |
 | RUL-004 | Frost protection setpoint 7 °C (named constant). Common TRV frost settings are 5–8 °C; 7 °C keeps a margin for poorly insulated rooms. | implemented |
-| RUL-005 | Central mode `holiday` for absences of several days (RUL-050 to RUL-057). | implemented |
+| RUL-005 | Central mode `holiday` for absences of several days (RUL-050 to RUL-058). | implemented |
 
 ## Rules
 
@@ -38,6 +38,7 @@ and the house heats up again in time before the end. Short absences are RUL-011.
 | RUL-055 | **Turning a thermostat during the holiday.** The display of a valve-based thermostat shows the holiday target (OVR-004), so a turned knob means that target: the value becomes the room's target until the holiday ends (19 °C → the room heats to 19 °C, 10 °C → it stays at 10 °C), the room setpoint stays unchanged and applies again with the heating up. Reason `holiday` with parameter `manual`, plus a logbook entry. During the heating up the display shows the room setpoint again, so a turned knob changes the room setpoint as usual (OVR-001). Setpoint thermostats keep ignoring their knob (OVR-004). A change of the room setpoint in Home Assistant during the holiday changes the room setpoint, which applies after the holiday; the room's climate entity shows the room setpoint, not the holiday target. Room overrides survive restarts. | implemented |
 | RUL-056 | **Visible.** Reasons `holiday` (notice; parameters `setback_k`, `floor_c`, `until`, `manual`) and `holiday_preheat` (info; `until`) with FAQ pages. The room's target sensor shows the holiday target; the thermostats get it as setpoint (ACT-041, ACT-050). The room's climate entity has the attributes `effective_target` and `active_reason`, so a thermostat card can show what applies right now (also for frost protection and open windows). | implemented |
 | RUL-057 | **Precedence.** Safety, central stop and frost protection win over the holiday. An open window wins, too: the valve closes as usual (RUL-010). Learning pauses, because the reason is not `setpoint` (LRN-030). | implemented |
+| RUL-058 | **Signal for the heat generator.** Thermogeist never writes to the heat generator (MDL-017). Lowering only the rooms leaves the heat generator at its full flow temperature: the valves throttle, little heat is taken and a heat pump cycles. So the house has a binary sensor *Holiday setback active*: on while the holiday target applies (RUL-051), off from the start of the heating up (RUL-053), at the end and outside the holiday. Attributes `setback_k`, `until`, `preheat_from`. It goes off with the heating up, not at the end, so the heat generator has its full flow again while the rooms heat up. The docs show an automation that lowers the heating curve while it is on (example: Panasonic Aquarea via HeishaMon zone offset). | implemented |
 
 ## Schedules
 

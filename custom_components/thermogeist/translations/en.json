@@ -418,6 +418,9 @@
       },
       "heater_not_running": {
         "name": "{heater} not running"
+      },
+      "holiday_setback_active": {
+        "name": "Holiday setback active"
       }
     },
     "datetime": {

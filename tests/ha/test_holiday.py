@@ -18,6 +18,7 @@ MODE = "select.home_central_mode"
 UNTIL = "datetime.home_holiday_until"
 HEATING_UP_FROM = "sensor.home_heating_up_from"
 NO_END = "button.home_holiday_no_end_date"
+SETBACK_ACTIVE = "binary_sensor.home_holiday_setback_active"
 REASON = "sensor.living_room_active_reason"
 TARGET = "sensor.living_room_target_temperature"
 CLIMATE = "climate.living_room"
@@ -182,3 +183,30 @@ async def test_end_in_the_past_means_no_end(
     await hass.services.async_call("button", "press", {"entity_id": NO_END}, blocking=True)
     assert value(hass, UNTIL) == "unknown"
     assert value(hass, HEATING_UP_FROM) == "unknown"
+
+
+async def test_signal_for_the_heat_generator(
+    hass: HomeAssistant, outdoor_sensor: str, room_sensor: str, freezer: FrozenDateTimeFactory
+) -> None:
+    """Scenario: SCN-HOL-011"""
+    await setup_house(hass, HOUSE_WITH_LOAD, [LIVING_ROOM])
+    assert value(hass, SETBACK_ACTIVE) == "off"
+
+    await set_until(hass, HOLIDAY_LENGTH)
+    await central(hass, "holiday")
+    signal = hass.states.get(SETBACK_ACTIVE)
+    assert signal.state == "on"
+    assert signal.attributes["setback_k"] == 4.0
+    until = dt_util.parse_datetime(signal.attributes["until"])
+    assert dt_util.parse_datetime(signal.attributes["preheat_from"]) == until - HEAT_UP
+
+    await advance(hass, freezer, HOLIDAY_LENGTH - HEAT_UP - timedelta(minutes=1))
+    assert value(hass, SETBACK_ACTIVE) == "on"
+    await advance(hass, freezer, timedelta(minutes=2))
+    assert value(hass, SETBACK_ACTIVE) == "off"
+    assert value(hass, MODE) == "holiday"
+
+    await hass.services.async_call("button", "press", {"entity_id": NO_END}, blocking=True)
+    assert value(hass, SETBACK_ACTIVE) == "on"  # no end: no heating up in advance
+    await central(hass, "auto")
+    assert value(hass, SETBACK_ACTIVE) == "off"
