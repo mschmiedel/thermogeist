@@ -19,6 +19,9 @@ TYPICAL_OPENING_POINT_PCT = 10.0
 # need a calibration (CAL-005) rather than a guess.
 MIN_OPENING_POINT_PCT = 0.0
 MAX_OPENING_POINT_PCT = 20.0
+# CTL-025: a valve closed in the dead zone opens again only this far above its opening point, so
+# a plan hovering at the opening point does not switch it between 0 and the opening point.
+DEAD_ZONE_REOPEN_PCT = 2.0
 # CTL-036: valve inserts release much of the flow in the first millimetres of lift, more so with
 # a presetting (quick opening): flow share = 1 - (1 - stroke)^k. The house setting says which
 # share of the full flow passes at 20 % valve position; k follows from that point.
@@ -158,3 +161,37 @@ def valve_for_heat_share(
         else:
             high = share
     return valve_for_flow_share(high, flow_at_20_pct, opening_point_pct)
+
+
+def position_for_opening_point(
+    room_pct: float, room_opening_pct: float, own_opening_pct: float
+) -> float:
+    """CTL-024: the room's position translated so this valve passes the same share of flow."""
+    room = clamp_opening_point(room_opening_pct)
+    own = clamp_opening_point(own_opening_pct)
+    if room_pct >= FULL_PCT:
+        return FULL_PCT
+    if room_pct <= room:
+        # No flow either way; keep the order of positions below the opening point.
+        return room_pct * own / room if room > 0 else 0.0
+    own_pct = own + (room_pct - room) * (FULL_PCT - own) / (FULL_PCT - room)
+    return max(0.0, min(FULL_PCT, own_pct))
+
+
+def dead_zone(position_pct: float, opening_point_pct: float, closed: bool) -> tuple[float, bool]:
+    """CTL-025: no position between 0 and the opening point; returns (position, closed).
+
+    At or below the opening point the valve closes fully; once closed it opens again only
+    ``DEAD_ZONE_REOPEN_PCT`` above it.
+    """
+    opening = clamp_opening_point(opening_point_pct)
+    if position_pct <= opening:
+        return 0.0, True
+    if closed and position_pct < opening + DEAD_ZONE_REOPEN_PCT:
+        return 0.0, True
+    return position_pct, False
+
+
+def minimum_opening_pct(opening_point_pct: float, above_pct: float) -> float:
+    """CTL-026: the minimum opening is a distance above the valve's opening point."""
+    return min(FULL_PCT, clamp_opening_point(opening_point_pct) + max(0.0, above_pct))

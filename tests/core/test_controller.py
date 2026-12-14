@@ -311,3 +311,20 @@ def test_room_below_target_never_gets_less_heat() -> None:
     near = controller.step(inputs(room_c=19.7, feed_forward_pct=48.0), clock.now())
     assert near.output_pct < held.output_pct  # near the target it may close early
     assert Limit.HOLD_WHEN_COLD not in near.limits
+
+
+def test_rate_limit_counts_from_the_opening_point() -> None:
+    """Scenario: SCN-HEAT-016"""
+    clock = FakeTimeProvider(START)
+    controller = RoomController()
+    controller.seed(2.0)
+    settings = ControllerSettings(
+        min_opening_pct=0.0, dead_band_k=0.5, max_change_pct_per_30min=10.0, opening_point_pct=10.0
+    )
+
+    result = controller.step(
+        inputs(room_c=19.0, feed_forward_pct=40.0, settings=settings), clock.now()
+    )
+
+    assert result.output_pct == pytest.approx(10.0, abs=0.5)
+    assert Limit.RATE_LIMIT in result.limits

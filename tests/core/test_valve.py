@@ -14,9 +14,12 @@ from custom_components.thermogeist.core.output import (
 from custom_components.thermogeist.core.radiator import available_output_w
 from custom_components.thermogeist.core.valve import (
     DEFAULT_FLOW_AT_REFERENCE_PCT,
+    dead_zone,
     flow_share,
     heat_share_at_flow,
     heat_share_at_valve,
+    minimum_opening_pct,
+    position_for_opening_point,
     valve_for_flow_share,
     valve_for_heat_share,
 )
@@ -95,3 +98,24 @@ def test_own_opening_point_shifts_the_curve() -> None:
     assert output_at_valve_w(
         planned, available, 40.0, 20.0, opening_point_pct=mean
     ) == pytest.approx(60.0, abs=0.1)
+
+
+def test_position_per_thermostat_and_dead_zone() -> None:
+    """Scenario: SCN-HEAT-015"""
+    for own in (7.0, 10.0):
+        assert position_for_opening_point(8.5, 8.5, own) == pytest.approx(own)
+        assert position_for_opening_point(100.0, 8.5, own) == 100.0
+        assert position_for_opening_point(0.0, 8.5, own) == 0.0
+    assert position_for_opening_point(30.0, 8.5, 7.0) < position_for_opening_point(30.0, 8.5, 10.0)
+
+    assert dead_zone(10.0, 10.0, closed=True) == (0.0, True)
+    assert dead_zone(11.0, 10.0, closed=True) == (0.0, True)
+    assert dead_zone(12.0, 10.0, closed=True) == (12.0, False)
+    assert dead_zone(15.0, 10.0, closed=True) == (15.0, False)
+    assert dead_zone(11.0, 10.0, closed=False) == (11.0, False)
+    assert dead_zone(10.0, 10.0, closed=False) == (0.0, True)
+
+    assert minimum_opening_pct(7.0, 10.0) == 17.0
+    assert minimum_opening_pct(10.0, 10.0) == 20.0
+    assert minimum_opening_pct(7.0, 0.0) == 7.0
+    assert dead_zone(minimum_opening_pct(10.0, 0.0), 10.0, closed=False) == (0.0, True)

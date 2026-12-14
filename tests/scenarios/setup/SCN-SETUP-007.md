@@ -10,7 +10,7 @@ Heat pump house with minimum opening set to 30 %.
 1. Press "Reset control settings to profile".
 
 ## Expected result
-- Minimum opening 20 %, attribute `source` = `profile`.
+- Minimum opening 10 % above the opening point, attribute `source` = `profile`.
 
 ## Why it matters
 Experiments can always be undone with one press.

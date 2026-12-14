@@ -12,7 +12,7 @@ None.
 ## Expected result
 | | heat pump | boiler | direct electric |
 |---|---|---|---|
-| minimum opening | 40 % | 0 % | 0 % |
+| minimum opening above the opening point | 10 % | 0 % | 0 % |
 | dead band | 0.5 K | 0.2 K | 0.2 K |
 | max. change per 30 min | 10 % | 30 % | 100 % |
 | max. setback | 2 K | 4 K | 4 K |

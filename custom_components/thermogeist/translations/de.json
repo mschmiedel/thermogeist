@@ -348,7 +348,7 @@
     },
     "number": {
       "min_valve_opening": {
-        "name": "Mindestöffnung Ventil"
+        "name": "Mindestöffnung über Öffnungspunkt"
       },
       "dead_band": {
         "name": "Totband"
@@ -561,7 +561,7 @@
           "data_description": {
             "device": "Das Thermostat-Gerät in Home Assistant (es braucht eine Klima-Entität).",
             "rated_output": "Optional. Die Leistung des Heizkörpers in W bei 75/65/20 °C laut Datenblatt oder Typenschild. Ermöglicht die Vorsteuerung und später Hinweise zur Dimensionierung.",
-            "opening_point": "Optional, in %. Die Ventilstellung, unter der kein Wasser fließt. Meist leer lassen (10 %). Ist der Heizkörper bei 10 % noch lauwarm, einen kleineren Wert eintragen, z. B. 7 %; bleibt er bis zu einer höheren Stellung kalt, einen größeren. Wirkt auf die geschätzte Heizleistung und die Ventilplanung; die Mindestöffnung bleibt wie am Haus eingestellt."
+            "opening_point": "Optional, in %. Die Ventilstellung, unter der kein Wasser fließt. Meist leer lassen (10 %). Ist der Heizkörper bei 10 % noch lauwarm, einen kleineren Wert eintragen, z. B. 7 %; bleibt er bis zu einer höheren Stellung kalt, einen größeren. Wirkt auf die geschätzte Heizleistung, die Ventilplanung und die Mindestöffnung dieses Ventils (sein Öffnungspunkt plus die Haus-Einstellung)."
           }
         },
         "roles": {

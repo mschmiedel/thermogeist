@@ -19,12 +19,17 @@ from .valve import (
     MIN_FLOW_AT_REFERENCE_PCT,
 )
 
+# CTL-014, CTL-026: largest minimum opening above the opening point. With the highest opening
+# point (20 %) that is 70 %, more than any heat pump needs.
+MAX_MIN_OPENING_ABOVE_PCT = 50.0
+
 
 @dataclass(frozen=True, slots=True)
 class Profile:
     """Default control behaviour implied by the heating type."""
 
     min_valve_opening_pct: float
+    """CTL-026: distance above each valve's opening point, not an absolute position."""
     dead_band_k: float
     max_valve_change_pct_per_30min: float
     max_setback_k: float
@@ -32,7 +37,7 @@ class Profile:
 
 PROFILES: dict[HeatingType, Profile] = {
     HeatingType.HEAT_PUMP: Profile(
-        min_valve_opening_pct=20.0,
+        min_valve_opening_pct=10.0,
         dead_band_k=0.5,
         max_valve_change_pct_per_30min=10.0,
         max_setback_k=2.0,
@@ -91,7 +96,7 @@ class SettingLimits:
 # Allowed ranges for overrides. A dead band above 2 K or a setback above 6 K would defeat the
 # purpose of room control; a max. change below 1 % per 30 min would freeze the valve.
 LIMITS: dict[ControlSetting, SettingLimits] = {
-    ControlSetting.MIN_VALVE_OPENING: SettingLimits(0.0, 100.0, 1.0),
+    ControlSetting.MIN_VALVE_OPENING: SettingLimits(0.0, MAX_MIN_OPENING_ABOVE_PCT, 1.0),
     ControlSetting.DEAD_BAND: SettingLimits(0.0, 2.0, 0.1),
     ControlSetting.MAX_VALVE_CHANGE: SettingLimits(1.0, 100.0, 1.0),
     ControlSetting.MAX_SETBACK: SettingLimits(0.0, 6.0, 0.5),

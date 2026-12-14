@@ -125,7 +125,13 @@ from .core.sizing import (
 )
 from .core.smoothing import HEAT_SOURCE_WINDOW, MovingAverage, plausible_flow
 from .core.time_provider import SystemTimeProvider, TimeProvider
-from .core.valve import VALVE_CHARACTERISTIC_VERSION
+from .core.valve import (
+    TYPICAL_OPENING_POINT_PCT,
+    VALVE_CHARACTERISTIC_VERSION,
+    dead_zone,
+    minimum_opening_pct,
+    position_for_opening_point,
+)
 from .firmware import FirmwareManager
 
 REEVALUATE_EVERY = timedelta(minutes=1)
@@ -134,6 +140,8 @@ PLAN_EVERY = timedelta(seconds=55)
 STARTUP_HOLD = timedelta(seconds=90)
 WINDOW_RECHECK_MARGIN_S = 1
 CONTROLLER_SAVE_DELAY_S = 60
+# CTL-026: marks stored overrides whose minimum opening is already a distance.
+MIN_OPENING_RELATIVE_KEY = "min_opening_relative"
 
 
 def update_signal(entry_id: str) -> str:
@@ -294,6 +302,13 @@ class HouseRuntime:
             for key, value in stored.get("overrides", {}).items()
             if key in {setting.value for setting in ControlSetting}
         }
+        minimum = self.overrides.get(ControlSetting.MIN_VALVE_OPENING)
+        if minimum is not None and not stored.get(MIN_OPENING_RELATIVE_KEY):
+            # CTL-026: stored as an absolute position before; now a distance above the
+            # opening point. Same behaviour for valves with the typical opening point.
+            self.overrides[ControlSetting.MIN_VALVE_OPENING] = max(
+                0.0, minimum - TYPICAL_OPENING_POINT_PCT
+            )
         known = {setting.value for setting in WINDOW_SETTINGS}
         self.room_overrides = {
             room_id: {ControlSetting(k): float(v) for k, v in values.items() if k in known}
@@ -513,11 +528,44 @@ class HouseRuntime:
         return self.spread_used_k
 
     def controller_settings(self) -> ControllerSettings:
+        """House values for a valve with the typical opening point; rooms adapt them (CTL-026)."""
         values = self.settings()
         return ControllerSettings(
-            min_opening_pct=values[ControlSetting.MIN_VALVE_OPENING].value,
+            min_opening_pct=minimum_opening_pct(
+                TYPICAL_OPENING_POINT_PCT, self.min_opening_above_pct()
+            ),
             dead_band_k=values[ControlSetting.DEAD_BAND].value,
             max_change_pct_per_30min=values[ControlSetting.MAX_VALVE_CHANGE].value,
+        )
+
+    def min_opening_above_pct(self) -> float:
+        """CTL-026: the house setting, a distance above each valve's opening point."""
+        return self.settings()[ControlSetting.MIN_VALVE_OPENING].value
+
+    def thermostat_opening_point_pct(self, tid: str) -> float:
+        point = self.thermostats[tid].opening_point_pct
+        return TYPICAL_OPENING_POINT_PCT if point is None else point
+
+    def thermostat_minimum_pct(self, tid: str) -> float:
+        """CTL-026: this thermostat's own minimum opening."""
+        return minimum_opening_pct(
+            self.thermostat_opening_point_pct(tid), self.min_opening_above_pct()
+        )
+
+    def thermostat_position_pct(self, tid: str, room_pct: float) -> float:
+        """CTL-024: the room's planned position translated to this thermostat's opening point."""
+        state = self.rooms[self.thermostats[tid].room_id]
+        position = position_for_opening_point(
+            room_pct, self._room_opening_point_pct(state), self.thermostat_opening_point_pct(tid)
+        )
+        return float(round(position))
+
+    def thermostat_write_pct(self, tid: str, room_pct: float, closed: bool) -> tuple[float, bool]:
+        """CTL-025: what to write, with the dead zone below the opening point."""
+        return dead_zone(
+            self.thermostat_position_pct(tid, room_pct),
+            self.thermostat_opening_point_pct(tid),
+            closed,
         )
 
     # ----- evaluation ------------------------------------------------------------------------
@@ -739,7 +787,8 @@ class HouseRuntime:
             valve, source = self.valve_position(tid)
             if valve is None and controlled and thermostat.kind is Kind.VALVE:
                 assert state.plan is not None
-                valve, source = state.plan.output_pct, ValveSource.PLANNED
+                valve = self.thermostat_position_pct(tid, state.plan.output_pct)
+                source = ValveSource.PLANNED
             radiators.append(
                 RadiatorInput(
                     thermostat.name,
@@ -1092,8 +1141,15 @@ class HouseRuntime:
         if heaters:
             feed_forward = heater_feed_forward_pct(net, heaters, flow, at_c, spread)
             # ACT-063: the minimum opening protects the flow through valves; heaters have none.
-            settings = replace(settings, min_opening_pct=0.0)
+            settings = replace(settings, min_opening_pct=0.0, opening_point_pct=0.0)
         else:
+            # CTL-026, CTL-025: the room's own opening point and minimum.
+            opening = self._room_opening_point_pct(state)
+            settings = replace(
+                settings,
+                min_opening_pct=minimum_opening_pct(opening, self.min_opening_above_pct()),
+                opening_point_pct=opening,
+            )
             feed_forward = feed_forward_pct(
                 net,
                 state.rated_output_w,
@@ -1239,6 +1295,7 @@ class HouseRuntime:
                 },
                 "saved_at": self._clock.now().isoformat(),
                 "overrides": {key.value: value for key, value in self.overrides.items()},
+                MIN_OPENING_RELATIVE_KEY: True,
                 "room_overrides": {
                     rid: {key.value: value for key, value in values.items()}
                     for rid, values in self.room_overrides.items()

@@ -69,8 +69,11 @@ class ControllerSettings:
     """Effective control settings of the house (CTL-014)."""
 
     min_opening_pct: float
+    """Absolute position for the room (CTL-026: its opening point + the house distance)."""
     dead_band_k: float
     max_change_pct_per_30min: float
+    opening_point_pct: float = TYPICAL_OPENING_POINT_PCT
+    """CTL-025: the room's opening point; opening counts the rate limit from here."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -348,6 +351,9 @@ class RoomController:
         last = self.state.last_output_pct
         if last is None or elapsed_h <= 0:
             return output
+        if output > last and last < settings.opening_point_pct:
+            # CTL-025: no water flows below the opening point; do not crawl through it.
+            last = min(output, settings.opening_point_pct)
         max_delta = settings.max_change_pct_per_30min * elapsed_h * 60 / MINUTES_PER_RATE_WINDOW
         if abs(output - last) > max_delta:
             limits.append(Limit.RATE_LIMIT)
