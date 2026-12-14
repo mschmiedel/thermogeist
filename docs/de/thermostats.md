@@ -244,7 +244,14 @@ Beispiel, Wärmepumpe mit 10 % Mindestöffnung über Öffnungspunkt:
 
 Bei mehreren Thermostaten in einem Raum plant Thermogeist eine Stellung für den Raum und gibt
 jedem Ventil die Stellung, bei der es denselben Anteil Wasser durchlässt: Ein Ventil, das früher
-öffnet, bekommt etwas weniger.
+öffnet, bekommt etwas weniger. Jedes Thermostat zeigt seinen eigenen Wert am Sensor
+*Mindestöffnung Thermostat*.
+
+**Woher der Haus-Wert kommt:** Die Einstellung zeigt `source: profile`, solange sie deiner
+Heizungsart folgt (Wärmepumpe 10 %), und `source: user`, sobald du sie geändert hast. Ein Wert,
+den du eingestellt hattest, bevor die Einstellung ab dem Öffnungspunkt zählte, wurde einmal
+umgerechnet: alter Wert − 10 %, aus 10 % wurde also 0 % und aus 25 % 15 %. Mit *Regelwerte auf
+Profil zurücksetzen* am Haus kommst du zurück zur Voreinstellung.
 
 **Welche Mindestöffnung brauche ich?** Eine Wärmepumpe braucht Wasser, das durch ihren Kreis
 fließt. Ist deine Wärmepumpe über einen **parallel eingebundenen Pufferspeicher** (oder eine
@@ -398,6 +405,7 @@ Pro Raum:
 |---|---|
 | Geplante Ventilstellung | Was Thermogeist gerade einstellen würde. Die Attribute zeigen die Anteile: *feed_forward* (aus dem Wärmebedarf), *proportional* (Reaktion auf den Temperaturunterschied), *integral* (langsame Korrektur) und *limits*, die gegriffen haben. Ist *feed_forward* leer, steht in *feed_forward_missing*, was fehlt – meist der Vorlauf-Sensor am Haus oder die Heizkörperleistung. |
 | Ventilstellung *Thermostat* | Die tatsächliche Ventilstellung. Leg sie in einem Verlaufsdiagramm neben die geplante. Attribut `source`: `reported` (das Thermostat meldet sie) oder `derived` (Sonoff: Das Thermostat wechselt mit seinem eigenen Regler zwischen zwei Stellungen – der von Thermogeist gesetzten, solange es heizt, und der Mindestöffnung, solange es ruht; `hvac_action` zeigt, welche). |
+| Mindestöffnung *Thermostat* | Die eigene Mindestöffnung dieses Ventils: Öffnungspunkt plus Haus-Einstellung; `closes_fully` zeigt, ob es ganz schließt, wenn der Raum warm genug ist ([Öffnungspunkt, Mindestöffnung und Schließen](#öffnungspunkt-mindestöffnung-und-schließen)). |
 | Art *Thermostat* | Über Ventilstellung oder über Sollwert, mit *strategy* (deine Auswahl), Profil und Rollen als Attribute. |
 
 ### Geplante und tatsächliche Ventilstellung

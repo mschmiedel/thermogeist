@@ -296,6 +296,9 @@
       "thermostat_valve_position": {
         "name": "Valve position {thermostat}"
       },
+      "thermostat_minimum_opening": {
+        "name": "Minimum opening {thermostat}"
+      },
       "heat_from_devices": {
         "name": "Heat from devices"
       },

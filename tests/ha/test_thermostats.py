@@ -18,6 +18,8 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
+from custom_components.thermogeist.core.profiles import ControlSetting
+
 from .conftest import (
     HOUSE_WITH_LOAD,
     LIVING_ROOM,
@@ -554,3 +556,49 @@ async def test_unknown_thermostat_is_detected_from_z2m(
     assert roles["valve_write"] == "number.hall_trv_valve_opening_degree"
     assert roles["valve_min"] == "number.hall_trv_valve_closing_degree"
     assert roles["external_temperature"] == "number.hall_trv_external_temperature_input"
+
+
+async def test_thermostat_shows_its_minimum_opening(
+    hass: HomeAssistant, outdoor_sensor: str, room_sensor: str
+) -> None:
+    """Scenario: SCN-HEAT-018"""
+    entry, room_id = await house_with_room(hass)
+    device_id = sonoff(hass)
+    await assign(hass, entry.entry_id, room_id, device_id, 2000.0)
+    minimum = "sensor.living_room_minimum_opening_living_trv"
+
+    state = hass.states.get(minimum)
+    assert float(state.state) == 20.0
+    assert state.attributes["opening_point_pct"] == 10.0
+    assert state.attributes["opening_point_source"] == "default"
+    assert state.attributes["above_opening_point_pct"] == 10.0
+    assert state.attributes["closes_fully"] is False
+    assert state.attributes["source"] == "house_value"
+
+    await entry.runtime_data.async_set_override(ControlSetting.MIN_VALVE_OPENING, 0.0)
+    await hass.async_block_till_done()
+    state = hass.states.get(minimum)
+    assert float(state.state) == 10.0
+    assert state.attributes["closes_fully"] is True
+
+    (thermostat_id,) = thermostat_ids(entry)
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "room"), context={"source": SOURCE_RECONFIGURE, "subentry_id": room_id}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"next_step_id": "edit_thermostat"}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"thermostat": thermostat_id}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"device": device_id, "rated_output": 2000.0, "opening_point": 7.0}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], suggested(result)
+    )
+    await hass.async_block_till_done()
+
+    state = hass.states.get(minimum)
+    assert float(state.state) == 7.0
+    assert state.attributes["opening_point_source"] == "entered"
