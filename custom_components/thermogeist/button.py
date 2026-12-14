@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Reset buttons (CTL-014, RUL-014, LRN-036) and the short child lock unlock (OVR-023)."""
+"""Reset buttons (CTL-014, RUL-014, LRN-036, RUL-050) and the short child lock unlock (OVR-023)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ async def async_setup_entry(
     entry: ThermogeistConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([ResetControlSettingsButton(entry)])
+    async_add_entities([ResetControlSettingsButton(entry), ClearHolidayEndButton(entry)])
     for room_id, state in entry.runtime_data.rooms.items():
         if state.room.window_entities:
             async_add_entities([ResetRoomWindowButton(entry, room_id)], config_subentry_id=room_id)
@@ -35,6 +35,16 @@ class ResetControlSettingsButton(HouseEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.runtime.async_reset_overrides()
+
+
+class ClearHolidayEndButton(HouseEntity, ButtonEntity):
+    """RUL-050: the holiday lasts until the central mode is changed."""
+
+    def __init__(self, entry: ThermogeistConfigEntry) -> None:
+        super().__init__(entry, "clear_holiday_end")
+
+    async def async_press(self) -> None:
+        await self.runtime.async_set_holiday_until(None)
 
 
 class ResetRoomWindowButton(RoomEntity, ButtonEntity):

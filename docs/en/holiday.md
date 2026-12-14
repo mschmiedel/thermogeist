@@ -1,0 +1,72 @@
+# Holiday
+
+**English** | [Deutsch](../de/holiday.md)
+
+Away for several days? Set the house to *Holiday*. The rooms cool down a few degrees, and
+Thermogeist heats them up again in time so the house is warm when you come back.
+
+## Why only for several days
+
+A house cools down slowly. In a working day a well-insulated house loses only a few tenths of a
+degree, so lowering the temperature for a few hours saves almost nothing – with a heat pump,
+heating up again quickly can even cost more. Over several days the house really cools down, and
+every degree less saves roughly 5–6 % of the heating energy for that time.
+
+## How to use it
+
+1. On the house device, set **Holiday until** to the day and time you come back (optional).
+2. Set **Central mode** to *Holiday*.
+
+That is all. Without an end date, the holiday lasts until you set the central mode back to
+*Auto*. If *Holiday until* lies in the past when you choose *Holiday*, it is ignored and
+cleared. **Holiday: no end date** clears it at any time.
+
+## What the rooms do
+
+Each room aims for its setpoint minus the **holiday setback** (4 K), but not below the
+**holiday floor** (15 °C), and never above its own setpoint:
+
+| Room | Setpoint | During the holiday |
+|---|---|---|
+| Bathroom | 22 °C | 18 °C |
+| Living room | 21 °C | 17 °C |
+| Bedroom | 17 °C | 15 °C (floor) |
+| Store room | 12 °C | 12 °C (its own setpoint) |
+
+The floor keeps cool rooms dry: below about 15 °C, cold outer walls get damp and mould can grow.
+Frost protection (7 °C) only protects against frost.
+
+An open window still closes the valve. Your thermostats show the holiday target on their
+display. The room's climate entity in Home Assistant keeps showing the setpoint you set –
+the one that applies again after the holiday. Its attributes `effective_target` and
+`active_reason` show what applies right now.
+
+## Coming back
+
+**Holiday heat-up time** before the end, the rooms aim for their setpoints again: 24 h for a
+heat pump (it heats up slowly at a low flow temperature, which is efficient), 8 h for a boiler,
+4 h for direct electric heating. The sensor **Heating up from** shows when that starts. At the
+end, the central mode goes back to *Auto* by itself and the logbook says so – also if Home
+Assistant was off at that moment.
+
+## Turning a thermostat during the holiday
+
+Someone looks after the house or you come back early and turn a thermostat? Its display shows
+the holiday target, so what you turn to is the room's target **until the holiday ends**: turn
+it to 19 °C and the room heats to 19 °C, turn it to 10 °C and it stays at 10 °C. The room
+setpoint does not change and applies again when heating up starts. The logbook notes it.
+
+A change in Home Assistant (the room's climate entity) changes the room setpoint itself, which
+applies after the holiday.
+
+## Settings
+
+All on the house device under *Configuration*, like the other control settings:
+
+| Setting | Default | Range |
+|---|---|---|
+| Holiday setback | 4 K | 0–8 K |
+| Holiday floor | 15 °C | 7–20 °C |
+| Holiday heat-up time | heat pump 24 h, boiler 8 h, electric 4 h | 0–72 h |
+
+If the house is not warm enough on arrival, increase the heat-up time.

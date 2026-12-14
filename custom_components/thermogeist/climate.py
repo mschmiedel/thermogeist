@@ -54,6 +54,15 @@ class RoomClimate(RoomEntity, ClimateEntity):
     def target_temperature(self) -> float:
         return self.room_state.user_setpoint_c
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """RUL-056: what applies right now (holiday, frost, window) next to the setpoint."""
+        decision = self.room_state.decision
+        return {
+            "effective_target": decision.target_setpoint_c if decision else None,
+            "active_reason": decision.code.value if decision else None,
+        }
+
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (temperature := kwargs.get(ATTR_TEMPERATURE)) is not None:
             await self.runtime.async_set_room_setpoint(self._room_id, float(temperature))

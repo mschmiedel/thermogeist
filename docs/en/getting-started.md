@@ -115,7 +115,7 @@ You can add more than one house, for example a granny flat with its own heating.
 
 Thermogeist creates a device for your house:
 
-- **Central mode** – *Auto*, *Stop* or *Frost protection* for the whole house. The setting
+- **Central mode** – *Auto*, *Stop*, *Frost protection* or [*Holiday*](holiday.md) for the whole house. The setting
   survives restarts.
 - **Control settings** – four values you can change right on the device page. They start
   with the defaults of your heating type; the attribute `source` shows `profile` or `user`.

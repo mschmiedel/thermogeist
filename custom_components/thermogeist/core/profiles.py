@@ -12,7 +12,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from .decisions import WINDOW_DELAY_MAX, WINDOW_OPEN_AFTER, WINDOW_RESUME_AFTER
-from .house import HeatingType
+from .holiday import (
+    HOLIDAY_FLOOR_C,
+    HOLIDAY_FLOOR_MAX_C,
+    HOLIDAY_PREHEAT_MAX_H,
+    HOLIDAY_SETBACK_K,
+    HOLIDAY_SETBACK_MAX_K,
+)
+from .house import FROST_PROTECTION_SETPOINT_C, HeatingType
 from .valve import (
     DEFAULT_FLOW_AT_REFERENCE_PCT,
     MAX_FLOW_AT_REFERENCE_PCT,
@@ -33,6 +40,8 @@ class Profile:
     dead_band_k: float
     max_valve_change_pct_per_30min: float
     max_setback_k: float
+    holiday_preheat_h: float
+    """RUL-052: heating up starts this long before the end of a holiday."""
 
 
 PROFILES: dict[HeatingType, Profile] = {
@@ -41,18 +50,21 @@ PROFILES: dict[HeatingType, Profile] = {
         dead_band_k=0.5,
         max_valve_change_pct_per_30min=10.0,
         max_setback_k=2.0,
+        holiday_preheat_h=24.0,
     ),
     HeatingType.BOILER: Profile(
         min_valve_opening_pct=0.0,
         dead_band_k=0.2,
         max_valve_change_pct_per_30min=30.0,
         max_setback_k=4.0,
+        holiday_preheat_h=8.0,
     ),
     HeatingType.DIRECT_ELECTRIC: Profile(
         min_valve_opening_pct=0.0,
         dead_band_k=0.2,
         max_valve_change_pct_per_30min=100.0,
         max_setback_k=4.0,
+        holiday_preheat_h=4.0,
     ),
 }
 
@@ -73,6 +85,10 @@ class ControlSetting(StrEnum):
     WINDOW_RESUME_AFTER = "window_resume_after"
     VALVE_FLOW_AT_20 = "valve_flow_at_20"
     """CTL-036: share of the full water flow at 20 % valve position."""
+    HOLIDAY_SETBACK = "holiday_setback"
+    HOLIDAY_FLOOR = "holiday_floor"
+    HOLIDAY_PREHEAT = "holiday_preheat"
+    """RUL-052: hours of heating up before the end of a holiday."""
 
 
 WINDOW_SETTINGS = (ControlSetting.WINDOW_CLOSE_AFTER, ControlSetting.WINDOW_RESUME_AFTER)
@@ -107,6 +123,12 @@ LIMITS: dict[ControlSetting, SettingLimits] = {
     ControlSetting.VALVE_FLOW_AT_20: SettingLimits(
         MIN_FLOW_AT_REFERENCE_PCT, MAX_FLOW_AT_REFERENCE_PCT, 1.0
     ),
+    # RUL-052: the floor never goes below frost protection.
+    ControlSetting.HOLIDAY_SETBACK: SettingLimits(0.0, HOLIDAY_SETBACK_MAX_K, 0.5),
+    ControlSetting.HOLIDAY_FLOOR: SettingLimits(
+        FROST_PROTECTION_SETPOINT_C, HOLIDAY_FLOOR_MAX_C, 0.5
+    ),
+    ControlSetting.HOLIDAY_PREHEAT: SettingLimits(0.0, HOLIDAY_PREHEAT_MAX_H, 1.0),
 }
 
 
@@ -128,6 +150,10 @@ def profile_value(profile: Profile, setting: ControlSetting) -> float:
         ControlSetting.WINDOW_RESUME_AFTER: WINDOW_RESUME_AFTER.total_seconds(),
         # CTL-036: a property of the valves, not of the heat generator.
         ControlSetting.VALVE_FLOW_AT_20: DEFAULT_FLOW_AT_REFERENCE_PCT,
+        # RUL-052: the same for every heating type; only the heat-up time differs.
+        ControlSetting.HOLIDAY_SETBACK: HOLIDAY_SETBACK_K,
+        ControlSetting.HOLIDAY_FLOOR: HOLIDAY_FLOOR_C,
+        ControlSetting.HOLIDAY_PREHEAT: profile.holiday_preheat_h,
     }[setting]
 
 

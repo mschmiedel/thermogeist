@@ -412,6 +412,7 @@ async def async_setup_entry(
         for description in HOUSE_SENSORS
         if description.exists(entry.runtime_data)
     )
+    async_add_entities([HolidayPreheatSensor(entry)])
     for room_id, state in entry.runtime_data.rooms.items():
         sensors: list[SensorEntity] = [
             RoomSensor(entry, room_id, description) for description in ROOM_SENSORS
@@ -459,6 +460,19 @@ class HouseSensor(HouseEntity, SensorEntity):
         if self.entity_description.attributes is None:
             return None
         return self.entity_description.attributes(self.runtime)
+
+
+class HolidayPreheatSensor(HouseEntity, SensorEntity):
+    """RUL-053: when heating up before the end of the holiday starts; unknown without an end."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, entry: ThermogeistConfigEntry) -> None:
+        super().__init__(entry, "holiday_preheat_from")
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.runtime.holiday_preheat_from()
 
 
 class ChildLockBackOnSensor(RoomEntity, SensorEntity):

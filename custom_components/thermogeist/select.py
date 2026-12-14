@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Central mode of the house (spec RUL-003)."""
+"""Central mode of the house (spec RUL-003, RUL-005)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ async def async_setup_entry(
 
 
 class CentralModeSelect(HouseEntity, SelectEntity, RestoreEntity):
-    """Auto / stop / frost protection for the whole house. Survives restarts."""
+    """Auto / stop / frost protection / holiday for the whole house. Survives restarts."""
 
     def __init__(self, entry: ThermogeistConfigEntry) -> None:
         super().__init__(entry, "central_mode")
@@ -36,7 +36,7 @@ class CentralModeSelect(HouseEntity, SelectEntity, RestoreEntity):
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
         if last is not None and last.state in self._attr_options:
-            self.runtime.set_central_mode(CentralMode(last.state))
+            self.runtime.set_central_mode(CentralMode(last.state), restored=True)
 
     async def async_select_option(self, option: str) -> None:
         self.runtime.set_central_mode(CentralMode(option))

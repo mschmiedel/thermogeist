@@ -18,19 +18,40 @@ def test_profile_defaults_per_heating_type() -> None:
         dead_band_k=0.5,
         max_valve_change_pct_per_30min=10.0,
         max_setback_k=2.0,
+        holiday_preheat_h=24.0,
     )
     assert profile_for(HeatingType.BOILER) == Profile(
         min_valve_opening_pct=0.0,
         dead_band_k=0.2,
         max_valve_change_pct_per_30min=30.0,
         max_setback_k=4.0,
+        holiday_preheat_h=8.0,
     )
     assert profile_for(HeatingType.DIRECT_ELECTRIC) == Profile(
         min_valve_opening_pct=0.0,
         dead_band_k=0.2,
         max_valve_change_pct_per_30min=100.0,
         max_setback_k=4.0,
+        holiday_preheat_h=4.0,
     )
+
+
+def test_holiday_defaults() -> None:
+    """Scenario: SCN-HOL-005"""
+    for heating_type, preheat_h in (
+        (HeatingType.HEAT_PUMP, 24.0),
+        (HeatingType.BOILER, 8.0),
+        (HeatingType.DIRECT_ELECTRIC, 4.0),
+    ):
+        settings = effective_settings(heating_type, {})
+        assert settings[ControlSetting.HOLIDAY_SETBACK].value == 4.0
+        assert settings[ControlSetting.HOLIDAY_FLOOR].value == 15.0
+        assert settings[ControlSetting.HOLIDAY_PREHEAT].value == preheat_h
+    assert is_valid_override(ControlSetting.HOLIDAY_FLOOR, 7.0)
+    assert not is_valid_override(ControlSetting.HOLIDAY_FLOOR, 6.5)
+    assert is_valid_override(ControlSetting.HOLIDAY_SETBACK, 8.0)
+    assert not is_valid_override(ControlSetting.HOLIDAY_SETBACK, 8.5)
+    assert not is_valid_override(ControlSetting.HOLIDAY_PREHEAT, 73.0)
 
 
 def test_overrides_win_and_survive_heating_type_change() -> None:

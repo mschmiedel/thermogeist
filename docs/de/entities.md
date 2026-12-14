@@ -12,7 +12,10 @@ keinen Wert zeigt. Diagnose- und Konfigurations-Entitäten findest du auf der Ge
 
 | Entität | Bedeutung | Wann vorhanden | Unbekannt, wenn |
 |---|---|---|---|
-| Zentralmodus | *Automatisch*, *Aus* oder *Frostschutz* für das ganze Haus. Bleibt über Neustarts erhalten. | immer | – |
+| Zentralmodus | *Automatisch*, *Aus*, *Frostschutz* oder *Urlaub* ([Urlaub](holiday.md)) für das ganze Haus. Bleibt über Neustarts erhalten. | immer | – |
+| Urlaub bis | Wann der Urlaub endet; danach geht der Zentralmodus auf *Automatisch* zurück. | immer | kein Ende gesetzt |
+| Wiederaufheizen ab | Wann die Räume vor Urlaubsende wieder aufheizen. | immer | kein Ende gesetzt |
+| Urlaub: kein Enddatum | Taste: löscht *Urlaub bis*. | immer | – |
 | Heizungsart | Wärmepumpe, Kessel oder Elektro-Direktheizung – bestimmt, wie ruhig Thermogeist regelt. Diagnose. | immer | – |
 | Heizlast | Die eingetragene Heizlast in kW: was das Haus am kältesten Auslegungstag braucht. Ein fester Planungswert, nicht der Bedarf von jetzt (siehe *Wärmebedarf der Räume* unten). Diagnose. | immer | keine Heizlast eingetragen |
 | Normaußentemperatur | Die Außentemperatur, für die die Heizlast berechnet wurde. Diagnose. | immer | nicht eingetragen |
@@ -36,6 +39,7 @@ Die drei Summen umfassen dieselben Räume, du kannst sie also direkt vergleichen
 | Max. Ventiländerung pro 30 min | Wie weit sich ein Ventil in 30 Minuten höchstens bewegt, in Prozentpunkten. Wärmepumpe 10: von 40 % auf 70 % dauert mindestens anderthalb Stunden. So ändert sich der Wasserdurchfluss nur langsam, und die Wärmepumpe läuft gleichmäßig. Ausnahmen: Nach einem geschlossenen Fenster oder einer Sicherheitsabschaltung geht es sofort zurück auf den Plan, und ein zu warmer Raum wird nie weiter geöffnet. Konfiguration. | immer | – |
 | Max. Absenkung | Für Zeitpläne und *Abwesend*: um wie viel Kelvin ein Raum dann höchstens kühler werden darf. Wärmepumpe 2 K, weil tiefes Absenken beim Wiederaufheizen mehr kostet, als es spart. **Wirkt noch nicht** – Zeitpläne sind geplant. Konfiguration. | immer | – |
 | Ventil-Durchfluss bei 20 % | Wie schnell deine Ventile öffnen: der Anteil des vollen Wasserdurchflusses bei 20 % Ventilstellung. Voreinstellung 30 %, für jede Heizungsart gleich. Ventileinsätze lassen schon auf den ersten Millimetern viel Wasser durch, mit Voreinstellung noch mehr. Thermogeist plant damit die Ventile und schätzt die Heizleistung ([Details](#geschätzte-heizleistung)). Bleiben deine Räume bei kleinen Ventilstellungen zu warm, öffnen deine Ventile schneller: probier 40–50 %. Bleiben sie zu kalt, probier 20 %. Eine Änderung lässt die Räume ihren *Gelernten Bedarf* neu lernen. Bereich 12–90 %. Konfiguration. | immer | – |
+| Urlaubsabsenkung, Urlaub: Untergrenze, Urlaub: Vorlaufzeit Aufheizen | Wie viel kühler die Räume im Urlaub werden (4 K, nicht unter 15 °C) und wie lange vor dem Ende sie wieder aufheizen (Wärmepumpe 24 h, Kessel 8 h, Elektro 4 h) ([Urlaub](holiday.md#einstellungen)). Konfiguration. | immer | – |
 | Fenster: schließen nach, Fenster: wieder heizen nach | Hauswerte für alle Räume mit Fensterkontakten, in Sekunden. Konfiguration. | immer | – |
 | Regelwerte auf Profil zurücksetzen | Taste: alle Regelwerte zurück auf die Vorgaben der Heizungsart. Konfiguration. | immer | – |
 
@@ -47,7 +51,7 @@ Heizungsart ([Tabelle](getting-started.md#was-du-danach-siehst)). Das Attribut `
 
 | Entität | Bedeutung | Wann vorhanden | Unbekannt, wenn |
 |---|---|---|---|
-| Klima (heißt wie der Raum) | Raumtemperatur und der Sollwert, den du einstellst (5–30 °C). Für Dashboards und Sprachassistenten. | immer | – (Temperatur unbekannt, solange der Raumsensor keinen Wert hat) |
+| Klima (heißt wie der Raum) | Raumtemperatur und der Sollwert, den du einstellst (5–30 °C). Für Dashboards und Sprachassistenten. Attribute `effective_target` (worauf der Raum gerade zielt, z. B. das Urlaubsziel) und `active_reason`. | immer | – (Temperatur unbekannt, solange der Raumsensor keinen Wert hat) |
 | Regeln | Schalter: aus = Thermogeist beobachtet nur, an = es schreibt auf die Thermostate oder schaltet die Heizungen. Attribut `can_control`. | immer | nicht verfügbar, solange der Raum weder Thermostat noch Heizung hat |
 | Aktueller Grund | Warum der Raum sein aktuelles Ziel hat, mit einer [FAQ-Seite](faq/README.md) je Grund. Attribute: `severity`, `since`, `faq` und die Zahlen zum Grund. | immer | – |
 | Zieltemperatur | Was der Raum gerade anstrebt, z. B. 7 °C bei offenem Fenster. | immer | der Raum soll nicht heizen (Zentralmodus *Aus*) |

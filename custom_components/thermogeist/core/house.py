@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""House description and its validation (spec MDL-001 to MDL-016, RUL-003, RUL-004)."""
+"""House description and its validation (spec MDL-001 to MDL-016, RUL-003 to RUL-005)."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ class CentralMode(StrEnum):
     AUTO = "auto"
     STOP = "stop"
     FROST_PROTECTION = "frost_protection"
+    HOLIDAY = "holiday"
 
 
 # RUL-004: common TRV frost settings are 5-8 °C; 7 °C keeps a margin for poorly insulated rooms.
