@@ -95,6 +95,7 @@ from .core.output import (
     ValveSource,
     estimate_room_output,
     house_balance,
+    room_opening_point_pct,
 )
 from .core.profiles import (
     WINDOW_SETTINGS,
@@ -614,7 +615,25 @@ class HouseRuntime:
         if not state.heater_ids:
             # The radiator estimate behind every observation depends on the valve characteristic.
             key += f"|valve{VALVE_CHARACTERISTIC_VERSION}:{self.valve_flow_at_20_pct():g}"
+            # CTL-024: entered opening points; thermostats without one keep older keys valid.
+            points = sorted(
+                f"{self.thermostats[t].device_id}={self.thermostats[t].opening_point_pct:g}"
+                for t in state.thermostat_ids
+                if self.thermostats[t].opening_point_pct is not None
+            )
+            if points:
+                key += "|open:" + ",".join(points)
         return key
+
+    def _room_opening_point_pct(self, state: RoomState) -> float:
+        """CTL-024: the opening point the feed-forward uses for the room's common valve."""
+        thermostats = [self.thermostats[t] for t in state.thermostat_ids]
+        return room_opening_point_pct(
+            [
+                RadiatorInput(t.name, t.rated_output_w, None, None, t.opening_point_pct)
+                for t in thermostats
+            ]
+        )
 
     def _restart_learning_if_valves_changed(self, before: float) -> None:
         """LRN-036: another valve characteristic invalidates the observations of valve rooms."""
@@ -722,7 +741,13 @@ class HouseRuntime:
                 assert state.plan is not None
                 valve, source = state.plan.output_pct, ValveSource.PLANNED
             radiators.append(
-                RadiatorInput(thermostat.name, thermostat.rated_output_w, valve, source)
+                RadiatorInput(
+                    thermostat.name,
+                    thermostat.rated_output_w,
+                    valve,
+                    source,
+                    thermostat.opening_point_pct,
+                )
             )
         return estimate_room_output(
             radiators,
@@ -1070,7 +1095,13 @@ class HouseRuntime:
             settings = replace(settings, min_opening_pct=0.0)
         else:
             feed_forward = feed_forward_pct(
-                net, state.rated_output_w, flow, at_c, spread, self.valve_flow_at_20_pct()
+                net,
+                state.rated_output_w,
+                flow,
+                at_c,
+                spread,
+                self.valve_flow_at_20_pct(),
+                self._room_opening_point_pct(state),
             )
         state.plan = state.controller.step(
             ControllerInputs(

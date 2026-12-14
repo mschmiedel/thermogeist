@@ -95,7 +95,8 @@ Thermogeist estimates in two steps for each thermostat with a rated output:
    49.8 K)^1.3. Without a return sensor the spread is assumed to be 5 K. This number is fairly
    reliable if the rated output is right.
 2. **At the current valve position,** in two steps:
-   - *Valve → water:* below 10 % practically no water flows. Above that the water flow rises
+   - *Valve → water:* below 10 % practically no water flows (the *opening point*; per
+     thermostat adjustable, see below). Above that the water flow rises
      quickly, because valve inserts let much of it through in the first millimetres. How quickly
      is the house setting *Valve flow at 20 %* (default 30 %).
    - *Water → heat:* with less water, the water cools down more inside the radiator and gives
@@ -121,6 +122,13 @@ With the default and 40 °C flow, room 19.5 °C, no return sensor:
 So most of the regulating happens between 10 and 30 %. Example: rated output 700 W, flow 40 °C,
 room 19.5 °C, no return sensor → fully open about 186 W. With the valve at 20 % the estimate is
 about 132 W.
+
+**Opening point per thermostat:** valves differ. If a radiator is still lukewarm at 10 %, its
+valve lets water through earlier: enter a lower value in the thermostat dialog under *Valve opens
+from* (e.g. 7 %). If it stays cold until a higher position, enter a higher one (up to 20 %). The
+attributes show per radiator `opening_point_pct` and `opening_point_source` (`default` or
+`entered`). It changes the estimate and the valve planning, not the minimum opening; the room
+starts learning its demand again.
 
 **Which valve position:** the one the thermostat reports (`valve_source: reported`), for Sonoff thermostats the derived one (`derived`, see *Valve position*). If it
 reports none and Thermogeist sets the valve itself, the planned position (`planned`). A

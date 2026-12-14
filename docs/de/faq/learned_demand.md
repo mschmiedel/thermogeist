@@ -51,4 +51,5 @@ ungenau; `spread_pct` ist dann größer, und es dauert länger, bis der Wert ste
 
 - Nichts. Zum Neuanfang (z. B. nach einer Sanierung) am Raum **Lernen: neu beginnen**
   drücken. Ändern sich die Heizlast-Angaben des Raums oder seine Thermostate, lernt er von selbst
-  neu; ebenso alle Räume mit Ventilen, wenn du am Haus *Ventil-Durchfluss bei 20 %* änderst.
+  neu; ebenso alle Räume mit Ventilen, wenn du am Haus *Ventil-Durchfluss bei 20 %* änderst,
+  und ein Raum, wenn du an einem seiner Thermostate *Ventil öffnet ab* änderst.

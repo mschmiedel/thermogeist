@@ -69,6 +69,7 @@ from .const import (
     CONF_LIVING_AREA,
     CONF_NAME,
     CONF_OFF_OUTPUT,
+    CONF_OPENING_POINT,
     CONF_OUTDOOR_TEMPERATURE_ENTITY,
     CONF_PROFILE,
     CONF_RATED_OUTPUT,
@@ -158,6 +159,7 @@ from .core.room import (
     validate_design_indoor,
     validate_room,
 )
+from .core.valve import MAX_OPENING_POINT_PCT, MIN_OPENING_POINT_PCT
 from .device_profiles import async_get_profiles
 from .house_config import house_from_config, house_from_entry, room_from_config, rooms_from_entry
 from .z2m import device_definition
@@ -578,8 +580,9 @@ class ThermostatSteps(ConfigSubentryFlow):
         defaults = self._thermostat_defaults
         if user_input is not None:
             self._tdata = {**defaults, **user_input}
-            if user_input.get(CONF_RATED_OUTPUT) is None:
-                self._tdata.pop(CONF_RATED_OUTPUT, None)
+            for optional in (CONF_RATED_OUTPUT, CONF_OPENING_POINT):
+                if user_input.get(optional) is None:
+                    self._tdata.pop(optional, None)
             await self._detect(user_input[CONF_DEVICE], defaults)
             return await self.async_step_roles()
         schema = {
@@ -591,6 +594,9 @@ class ThermostatSteps(ConfigSubentryFlow):
             vol.Optional(
                 CONF_RATED_OUTPUT, description=_suggested(defaults, CONF_RATED_OUTPUT)
             ): _number(RATED_OUTPUT_W_MIN, RATED_OUTPUT_W_MAX, 10, "W"),
+            vol.Optional(
+                CONF_OPENING_POINT, description=_suggested(defaults, CONF_OPENING_POINT)
+            ): _number(MIN_OPENING_POINT_PCT, MAX_OPENING_POINT_PCT, 1, "%"),
         }
         return self.async_show_form(
             step_id="thermostat", data_schema=vol.Schema(schema), last_step=False
@@ -749,8 +755,9 @@ class ThermostatSteps(ConfigSubentryFlow):
             CONF_STRATEGY: self._strategy,
             CONF_UNCALIBRATED_VALUES: self._uncalibrated,
         }
-        if self._tdata.get(CONF_RATED_OUTPUT) is not None:
-            data[CONF_RATED_OUTPUT] = self._tdata[CONF_RATED_OUTPUT]
+        for optional in (CONF_RATED_OUTPUT, CONF_OPENING_POINT):
+            if self._tdata.get(optional) is not None:
+                data[optional] = self._tdata[optional]
         return await self._save_thermostat(data)
 
 

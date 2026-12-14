@@ -176,6 +176,8 @@ class Thermostat:
     device_id: str | None = None
     rated_output_w: float | None = None
     """MDL-006: radiator rated output at 75/65/20 °C."""
+    opening_point_pct: float | None = None
+    """CTL-024: valve position below which no water flows; None = the typical value."""
     profile_id: str | None = None
     valve_min_inverted: bool = False
     valve_refresh: timedelta | None = None

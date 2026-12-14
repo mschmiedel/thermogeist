@@ -47,6 +47,7 @@ flowchart TD
 |---|---|
 | Thermostat | Das Thermostat-Gerät in Home Assistant (es braucht eine Klima-Entität). |
 | Heizkörper-Nennleistung | Optional. Die Leistung des Heizkörpers in W bei 75/65/20 °C laut Datenblatt oder Typenschild. |
+| Ventil öffnet ab | Optional, 0–20 %. Die Ventilstellung, unter der kein Wasser fließt; leer heißt 10 %. Kleiner stellen, wenn der Heizkörper bei 10 % noch lauwarm ist ([Details](entities.md#geschätzte-heizleistung)). |
 
 ### Schritt 2: Was macht was?
 

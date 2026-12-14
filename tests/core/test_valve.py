@@ -3,6 +3,15 @@
 
 import pytest
 
+from custom_components.thermogeist.core.controller import feed_forward_pct
+from custom_components.thermogeist.core.output import (
+    RadiatorInput,
+    ValveSource,
+    estimate_room_output,
+    output_at_valve_w,
+    room_opening_point_pct,
+)
+from custom_components.thermogeist.core.radiator import available_output_w
 from custom_components.thermogeist.core.valve import (
     DEFAULT_FLOW_AT_REFERENCE_PCT,
     flow_share,
@@ -47,3 +56,42 @@ def test_feed_forward_and_estimate_use_the_same_curve() -> None:
         assert heat_share_at_valve(valve, 40.0, 20.0) == pytest.approx(share, abs=1e-6)
     assert valve_for_heat_share(0.0, 40.0, 20.0) == 0.0
     assert valve_for_heat_share(1.0, 40.0, 20.0) == 100.0
+
+
+def test_own_opening_point_shifts_the_curve() -> None:
+    """Scenario: SCN-HEAT-013"""
+    assert heat_share_at_valve(10.0, 40.0, 20.0) == 0.0
+    lukewarm = heat_share_at_valve(10.0, 40.0, 20.0, opening_point_pct=7.0)
+    assert 0.0 < lukewarm < 0.6
+    assert heat_share_at_valve(5.0, 40.0, 20.0, opening_point_pct=7.0) == 0.0
+    assert heat_share_at_valve(100.0, 40.0, 20.0, opening_point_pct=7.0) == 1.0
+
+    reported = ValveSource.REPORTED
+    estimate = estimate_room_output(
+        [
+            RadiatorInput("default", 400.0, 10.0, reported),
+            RadiatorInput("early", 400.0, 10.0, reported, opening_point_pct=7.0),
+        ],
+        40.0,
+        20.0,
+        None,
+    )
+    default, early = estimate.radiators
+    assert default.output_w == 0.0
+    assert early.output_w is not None and early.output_w > 0.0
+    assert (default.opening_point_pct, default.opening_point_source) == (10.0, "default")
+    assert (early.opening_point_pct, early.opening_point_source) == (7.0, "entered")
+
+    room = [
+        RadiatorInput("a", 300.0, None, None, opening_point_pct=5.0),
+        RadiatorInput("b", 100.0, None, None),
+    ]
+    mean = room_opening_point_pct(room)
+    assert mean == pytest.approx(6.25)
+    planned = feed_forward_pct(60.0, 400.0, 40.0, 20.0, opening_point_pct=mean)
+    assert planned is not None
+    assert planned < feed_forward_pct(60.0, 400.0, 40.0, 20.0)
+    available = available_output_w(400.0, 40.0, 20.0)
+    assert output_at_valve_w(
+        planned, available, 40.0, 20.0, opening_point_pct=mean
+    ) == pytest.approx(60.0, abs=0.1)

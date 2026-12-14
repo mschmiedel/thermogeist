@@ -95,7 +95,8 @@ Thermogeist schätzt für jedes Thermostat mit Nennleistung in zwei Schritten:
    Spreizung/2 − Raum) / 49,8 K)^1,3. Ohne Rücklauf-Sensor wird eine Spreizung von 5 K
    angenommen. Stimmt die Nennleistung, ist diese Zahl recht belastbar.
 2. **Bei der aktuellen Ventilstellung,** in zwei Schritten:
-   - *Ventil → Wasser:* Unter 10 % fließt praktisch kein Wasser. Darüber steigt der Durchfluss
+   - *Ventil → Wasser:* Unter 10 % fließt praktisch kein Wasser (der *Öffnungspunkt*; je
+     Thermostat einstellbar, siehe unten). Darüber steigt der Durchfluss
      schnell, weil Ventileinsätze schon auf den ersten Millimetern viel Wasser durchlassen. Wie
      schnell, sagt die Haus-Einstellung *Ventil-Durchfluss bei 20 %* (Voreinstellung 30 %).
    - *Wasser → Wärme:* Mit weniger Wasser kühlt das Wasser im Heizkörper stärker ab und gibt
@@ -121,6 +122,13 @@ Mit der Voreinstellung und 40 °C Vorlauf, Raum 19,5 °C, ohne Rücklauf-Sensor:
 Geregelt wird also vor allem zwischen 10 und 30 %. Beispiel: Nennleistung 700 W, Vorlauf 40 °C,
 Raum 19,5 °C, kein Rücklauf-Sensor → ganz offen etwa 186 W. Bei 20 % Ventil schätzt Thermogeist
 etwa 132 W.
+
+**Öffnungspunkt je Thermostat:** Ventile sind verschieden. Ist ein Heizkörper bei 10 % noch
+lauwarm, lässt sein Ventil früher Wasser durch: Trag im Thermostat-Dialog unter *Ventil öffnet
+ab* einen kleineren Wert ein (z. B. 7 %). Bleibt er bis zu einer höheren Stellung kalt, einen
+größeren (bis 20 %). Die Attribute zeigen je Heizkörper `opening_point_pct` und
+`opening_point_source` (`default` = Standard oder `entered` = eingetragen). Das ändert die
+Schätzung und die Ventilplanung, nicht die Mindestöffnung; der Raum lernt seinen Bedarf neu.
 
 **Welche Ventilstellung:** die, die das Thermostat meldet (`valve_source: reported`), bei Sonoff-Thermostaten die ermittelte (`derived`, siehe *Ventilstellung*). Meldet es
 keine und stellt Thermogeist das Ventil selbst, die geplante (`planned`). Ein Thermostat über

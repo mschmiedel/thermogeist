@@ -50,4 +50,5 @@ rough; `spread_pct` is then larger and it takes longer until the value settles.
 
 - Nothing. To start again (e.g. after a renovation), press **Learning: start again** on the
   room. Changing the room's heat-load inputs or its thermostats starts learning again by itself;
-  so does changing *Valve flow at 20 %* on the house, for all rooms with valves.
+  so does changing *Valve flow at 20 %* on the house, for all rooms with valves, and *Valve opens
+  from* on a thermostat.

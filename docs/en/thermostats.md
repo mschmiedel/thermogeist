@@ -47,6 +47,7 @@ flowchart TD
 |---|---|
 | Thermostat | The thermostat device in Home Assistant (it must have a climate entity). |
 | Radiator rated output | Optional. The radiator's output in W at 75/65/20 °C, from its data sheet or type plate. |
+| Valve opens from | Optional, 0–20 %. The valve position below which no water flows; empty means 10 %. Lower it if the radiator is still lukewarm at 10 % ([details](entities.md#estimated-radiator-output)). |
 
 ### Step 2: what does what?
 
