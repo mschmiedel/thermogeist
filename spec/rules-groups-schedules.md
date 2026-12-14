@@ -21,6 +21,17 @@
 | RUL-012 | Start-up delay after an HA restart until devices are available (`startup_hold`). | implemented |
 | RUL-013 | Sensor failure: the room's reason is `safety_sensor_stale` when the room temperature sensor has been unavailable (or not a number) for 15 min (`SENSOR_UNAVAILABLE_AFTER`), or has not reported a valid value for 6 h (`SENSOR_SILENT_AFTER`). Many sensors report only when the value changes (field finding: SwitchBot Meter Plus stayed silent for up to 4.4 h in a calm night with a working battery, and six rooms fell to the safe position for up to 5.5 h with a 60-minute limit); a dead battery or lost radio shows up as *unavailable* in Home Assistant within minutes. The 6 h limit still catches a sensor that freezes without becoming unavailable. A sensor that is unavailable at start-up gets the full grace period. The safe state is the minimum opening. Attributes say which limit applied (`cause: unavailable` or `silent`). | implemented |
 
+## Target chain
+
+How a room's target comes about, shown step by step so nobody has to guess why a room aims for
+17 °C while its setpoint is 21 °C. Safety, central stop, frost protection and open windows are not
+part of the chain: they replace the target as before (RUL-030).
+
+| ID | Requirement | Status |
+|---|---|---|
+| RUL-060 | **Base and layers.** A room's target starts from its base, today the room setpoint (OVR-012). Layers are applied in a fixed order; each comes from one source and does one of three things: *shift* by a number of kelvin, *set* an absolute value (replaces the result so far), or *limit* to a minimum or maximum. Only these three kinds, so the result stays easy to follow. The holiday is the first layer: shift by − holiday setback, limit to at least the holiday floor, limit to at most the base (RUL-051, unchanged behaviour). A manual target during the holiday (RUL-055) replaces the chain's result. | implemented |
+| RUL-061 | **Visible.** The room's climate entity and its active reason carry the chain: `target_explained`, a short text such as `21 → holiday -4 K = 17 → floor ≥ 15 = 17`, and `target_chain`, the steps as data (source, kind, value, result, whether the step changed the value). A limit that did not change anything is shown as such, so it is clear which layer decided. | implemented |
+
 ## Holiday
 
 A holiday saves energy only when the house really cools down, which takes days, not hours

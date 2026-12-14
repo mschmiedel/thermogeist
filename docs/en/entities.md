@@ -52,7 +52,7 @@ heating type ([table](getting-started.md#what-you-see-afterwards)). The attribut
 
 | Entity | Meaning | When it exists | Unknown when |
 |---|---|---|---|
-| Climate (named like the room) | Room temperature and the setpoint you set (5–30 °C). Use it in dashboards and with voice assistants. Attributes `effective_target` (what the room aims for right now, e.g. the holiday target) and `active_reason`. | always | – (temperature unknown while the room sensor has no value) |
+| Climate (named like the room) | Room temperature and the setpoint you set (5–30 °C). Use it in dashboards and with voice assistants. Attributes `effective_target` (what the room aims for right now, e.g. the holiday target), `active_reason`, and how the target came about: `target_explained` (e.g. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`) and `target_chain` (the same steps as data). Both are empty while a rule replaces the target (window open, central *Stop*, frost protection, sensor failure). | always | – (temperature unknown while the room sensor has no value) |
 | Control | Switch: off = Thermogeist only observes, on = it writes to the thermostats or switches the heaters. Attribute `can_control`. | always | unavailable while the room has neither thermostat nor heater |
 | Active reason | Why the room aims for its current target, with an [FAQ page](faq/README.md) per reason. Attributes: `severity`, `since`, `faq` and the reason's numbers. | always | – |
 | Target temperature | What the room aims for right now, e.g. 7 °C while a window is open. | always | the room should not heat (central *Stop*) |

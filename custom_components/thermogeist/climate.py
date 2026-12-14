@@ -19,6 +19,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ThermogeistConfigEntry
 from .const import ROOM_SETPOINT_MAX_C, ROOM_SETPOINT_MIN_C, ROOM_SETPOINT_STEP_C
+from .core.decisions import chain_attributes
 from .entity import RoomEntity
 
 
@@ -56,11 +57,12 @@ class RoomClimate(RoomEntity, ClimateEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """RUL-056: what applies right now (holiday, frost, window) next to the setpoint."""
+        """RUL-056, RUL-061: what applies right now and how it came about."""
         decision = self.room_state.decision
         return {
             "effective_target": decision.target_setpoint_c if decision else None,
             "active_reason": decision.code.value if decision else None,
+            **chain_attributes(decision),
         }
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
