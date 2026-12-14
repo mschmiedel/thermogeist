@@ -16,6 +16,9 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
+from custom_components.thermogeist.const import DOMAIN
+from custom_components.thermogeist.core.profiles import ControlSetting
+
 from .conftest import HOUSE_WITH_LOAD, LIVING_ROOM, report_room_temperature, setup_house
 from .test_thermostats import (
     FLOW_SENSOR,
@@ -602,3 +605,57 @@ async def test_reset_device_settings_are_set_again(
     # Sent at the start, after the retried accuracy, and after the reset.
     assert Calls.values(calls.number, external, "value") == [19.5, 19.5, 19.5]
     assert any("temperature_sensor_select" in e.data["message"] for e in logbook)
+
+
+async def test_minimum_follows_the_opening_point(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    outdoor_sensor: str,
+    room_sensor: str,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Scenario: SCN-HEAT-017"""
+    hass.states.async_set(FLOW_SENSOR, "40.0", {"device_class": "temperature"})
+    entry = await setup_house(
+        hass, {**HOUSE_WITH_LOAD, "flow_temperature_entity": FLOW_SENSOR}, [LIVING_ROOM]
+    )
+    room_id = next(iter(entry.subentries))
+    # A large radiator: the feed-forward is just above the opening point.
+    await assign(hass, entry.entry_id, room_id, sonoff(hass), 10000.0)
+    calls = Calls(hass)
+    opening = "number.living_trv_valve_opening_degree"
+    closing = "number.living_trv_valve_closing_degree"
+
+    async def minutes(count: int, room_c: float) -> None:
+        for _ in range(count):
+            report_room_temperature(hass, room_c)
+            await tick(hass, freezer, 60)
+            for entity in (opening, closing):  # the device keeps what it was told
+                if written := Calls.values(calls.number, entity, "value"):
+                    hass.states.async_set(entity, str(written[-1]), {"unit_of_measurement": "%"})
+
+    runtime = entry.runtime_data
+    await runtime.async_set_override(ControlSetting.MIN_VALVE_OPENING, 0.0)
+    await switch(hass, True)
+    await minutes(12 * 60, 20.45)  # within the dead band: no relaxing, the integral sinks
+    assert float(hass.states.get(PLANNED_VALVE).state) == 10.0
+    assert "min_opening" in hass.states.get(PLANNED_VALVE).attributes["limits"]
+    assert Calls.values(calls.number, opening, "value")[-1] == 0.0
+    assert Calls.values(calls.number, closing, "value")[-1] == 100.0
+
+    await runtime.async_set_override(ControlSetting.MIN_VALVE_OPENING, 10.0)
+    await minutes(2, 20.45)
+    assert Calls.values(calls.number, opening, "value")[-1] == 20.0
+    assert Calls.values(calls.number, closing, "value")[-1] == 80.0
+
+    # A value stored under the former, absolute meaning is converted once.
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.{entry.entry_id}",
+        "data": {"overrides": {"min_valve_opening": 25.0}},
+    }
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("number.home_minimum_opening_above_opening_point").state == "15.0"

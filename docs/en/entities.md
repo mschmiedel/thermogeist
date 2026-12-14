@@ -31,7 +31,7 @@ The three sums cover the same rooms, so you can compare them directly. A room wh
 | Return temperature | The averaged return temperature. | return sensor chosen | the sensor gives no value |
 | Spread | Flow minus return, limited to 1–10 K; replaces the assumed 5 K. | flow and return sensor chosen | one of them has no value |
 | Flow on the design day | The flow your heating reaches on the coldest design day, from the heating curve Thermogeist learns ([FAQ](faq/radiator_sizing.md)). Attributes: `slope_k_per_k`, `hours`, `outdoor_min_c`, `outdoor_max_c`, `confidence`. With an entered heating curve it comes from that curve (`source`: `heating_curve` and the two points). Diagnostic. | flow sensor or heating curve entered | fewer than 48 heating hours over at least 5 K of outdoor temperature learned, or no design outdoor temperature |
-| Minimum valve opening | How far a valve stays open at least while controlled, in %. Heat pump 20 %: water should always be able to flow through the radiators, otherwise the heat pump keeps switching on and off. 20 % is enough: a valve already lets about a third of the water through there (see *Valve flow at 20 %*). Only when a room is clearly too warm (more than dead band + 0.5 K above its target) may the valve go below ([When the room is too warm](thermostats.md#when-the-room-is-too-warm)). Boiler and electric: 0 %. Configuration. | always | – |
+| Minimum opening above opening point | How far a valve stays open at least while controlled, counted from the position where it starts to let water through (its *opening point*, usually 10 %). Heat pump 10 %: a typical valve stays at 20 % at least, a valve that opens from 7 % at 17 % – so every radiator keeps about the same amount of water flowing, otherwise the heat pump keeps switching on and off. Only when a room is clearly too warm (more than dead band + 0.5 K above its target) may the valve go below ([When the room is too warm](thermostats.md#when-the-room-is-too-warm)). **0 %** means the valve may close: Thermogeist then closes it fully ([Opening point, minimum opening and closing](thermostats.md#opening-point-minimum-opening-and-closing)). Boiler and electric: 0 %. Configuration. | always | – |
 | Dead band | How much warmer than its target a room may get before the controller closes the valve because of it, in K. Example heat pump 0.5 K, target 21 °C: up to 21.5 °C the valve stays calm – a bit of sun or cooking leaves it alone. If the room stays too warm for long, the slow correction still takes the valve back step by step. There is no dead band below the target: when it is too cold, the controller reacts at once. Configuration. | always | – |
 | Max. valve change per 30 min | How far a valve moves at most within 30 minutes, in percentage points. Heat pump 10: from 40 % to 70 % takes at least an hour and a half. So the water flow changes only slowly and the heat pump runs evenly. Exceptions: after a window closes or a safety shutdown ends the valve goes straight back to the plan, and a room that is too warm is never opened further. Configuration. | always | – |
 | Max. setback | For schedules and *Away*: how many kelvin cooler a room may get at most. Heat pump 2 K, because a deep setback costs more to heat up again than it saves. **No effect yet** – schedules are planned. Configuration. | always | – |
@@ -95,7 +95,8 @@ Thermogeist estimates in two steps for each thermostat with a rated output:
    49.8 K)^1.3. Without a return sensor the spread is assumed to be 5 K. This number is fairly
    reliable if the rated output is right.
 2. **At the current valve position,** in two steps:
-   - *Valve → water:* below 10 % practically no water flows. Above that the water flow rises
+   - *Valve → water:* below 10 % practically no water flows (the *opening point*; per
+     thermostat adjustable, see below). Above that the water flow rises
      quickly, because valve inserts let much of it through in the first millimetres. How quickly
      is the house setting *Valve flow at 20 %* (default 30 %).
    - *Water → heat:* with less water, the water cools down more inside the radiator and gives
@@ -121,6 +122,14 @@ With the default and 40 °C flow, room 19.5 °C, no return sensor:
 So most of the regulating happens between 10 and 30 %. Example: rated output 700 W, flow 40 °C,
 room 19.5 °C, no return sensor → fully open about 186 W. With the valve at 20 % the estimate is
 about 132 W.
+
+**Opening point per thermostat:** valves differ. If a radiator is still lukewarm at 10 %, its
+valve lets water through earlier: enter a lower value in the thermostat dialog under *Valve opens
+from* (e.g. 7 %). If it stays cold until a higher position, enter a higher one (up to 20 %). The
+attributes show per radiator `opening_point_pct` and `opening_point_source` (`default` or
+`entered`). It changes the estimate, the valve planning and the valve's minimum opening
+([details](thermostats.md#opening-point-minimum-opening-and-closing)); the room starts learning
+its demand again.
 
 **Which valve position:** the one the thermostat reports (`valve_source: reported`), for Sonoff thermostats the derived one (`derived`, see *Valve position*). If it
 reports none and Thermogeist sets the valve itself, the planned position (`planned`). A

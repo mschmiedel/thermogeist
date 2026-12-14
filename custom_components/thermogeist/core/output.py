@@ -7,7 +7,12 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from .radiator import available_output_w
-from .valve import DEFAULT_FLOW_AT_REFERENCE_PCT, heat_share_at_valve
+from .valve import (
+    DEFAULT_FLOW_AT_REFERENCE_PCT,
+    TYPICAL_OPENING_POINT_PCT,
+    clamp_opening_point,
+    heat_share_at_valve,
+)
 
 
 class ValveSource(StrEnum):
@@ -19,12 +24,27 @@ class ValveSource(StrEnum):
     """Thermogeist sets the valve itself; the planned position is what the valve does."""
 
 
+class OpeningPointSource(StrEnum):
+    """CTL-024: where a thermostat's opening point comes from."""
+
+    DEFAULT = "default"
+    ENTERED = "entered"
+
+
 @dataclass(frozen=True, slots=True)
 class RadiatorInput:
     name: str
     rated_output_w: float | None
     valve_pct: float | None
     valve_source: ValveSource | None
+    opening_point_pct: float | None = None
+    """CTL-024: entered in the thermostat dialog; None = the typical opening point."""
+
+    @property
+    def opening_point(self) -> tuple[float, OpeningPointSource]:
+        if self.opening_point_pct is None:
+            return TYPICAL_OPENING_POINT_PCT, OpeningPointSource.DEFAULT
+        return clamp_opening_point(self.opening_point_pct), OpeningPointSource.ENTERED
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +56,8 @@ class RadiatorOutput:
     valve_source: ValveSource | None
     stage: int | None = None
     """ACT-065: for heaters with stages, the stage the output belongs to."""
+    opening_point_pct: float | None = None
+    opening_point_source: OpeningPointSource | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +77,7 @@ def output_at_valve_w(
     room_c: float,
     spread_k: float | None = None,
     flow_at_20_pct: float = DEFAULT_FLOW_AT_REFERENCE_PCT,
+    opening_point_pct: float = TYPICAL_OPENING_POINT_PCT,
 ) -> float:
     """The valve characteristic of the feed-forward, forwards (CTL-036).
 
@@ -63,7 +86,21 @@ def output_at_valve_w(
     """
     if available_w <= 0:
         return 0.0
-    return available_w * heat_share_at_valve(valve_pct, flow_c, room_c, spread_k, flow_at_20_pct)
+    return available_w * heat_share_at_valve(
+        valve_pct, flow_c, room_c, spread_k, flow_at_20_pct, opening_point_pct
+    )
+
+
+def room_opening_point_pct(radiators: list[RadiatorInput]) -> float:
+    """CTL-024: one valve position for all valves of a room, so the feed-forward uses the mean
+    opening point weighted by rated output (plain mean while outputs are unknown)."""
+    if not radiators:
+        return TYPICAL_OPENING_POINT_PCT
+    points = [r.opening_point[0] for r in radiators]
+    weights = [r.rated_output_w or 0.0 for r in radiators]
+    if sum(weights) <= 0:
+        return sum(points) / len(points)
+    return sum(p * w for p, w in zip(points, weights, strict=True)) / sum(weights)
 
 
 def estimate_room_output(
@@ -84,15 +121,22 @@ def estimate_room_output(
         available = None
         if radiator.rated_output_w and flow_c is not None and room_c is not None:
             available = available_output_w(radiator.rated_output_w, flow_c, room_c, spread_k)
+        opening, opening_source = radiator.opening_point
         output = None
         if available is not None and radiator.valve_pct is not None:
             assert flow_c is not None and room_c is not None
             output = output_at_valve_w(
-                radiator.valve_pct, available, flow_c, room_c, spread_k, flow_at_20_pct
+                radiator.valve_pct, available, flow_c, room_c, spread_k, flow_at_20_pct, opening
             )
         results.append(
             RadiatorOutput(
-                radiator.name, output, available, radiator.valve_pct, radiator.valve_source
+                radiator.name,
+                output,
+                available,
+                radiator.valve_pct,
+                radiator.valve_source,
+                opening_point_pct=opening,
+                opening_point_source=opening_source,
             )
         )
     if any(not r.rated_output_w for r in radiators):

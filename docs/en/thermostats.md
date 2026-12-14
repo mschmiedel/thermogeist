@@ -47,6 +47,7 @@ flowchart TD
 |---|---|
 | Thermostat | The thermostat device in Home Assistant (it must have a climate entity). |
 | Radiator rated output | Optional. The radiator's output in W at 75/65/20 °C, from its data sheet or type plate. |
+| Valve opens from | Optional, 0–20 %. The valve position below which no water flows; empty means 10 %. Lower it if the radiator is still lukewarm at 10 %. It also sets this valve's minimum opening ([details](#opening-point-minimum-opening-and-closing)). |
 
 ### Step 2: what does what?
 
@@ -209,11 +210,49 @@ times per hour, then switches the room back to observe and shows a repair issue
 Before you switch control on, retarget your own automations, dashboards and voice assistants
 from the thermostat to the room's climate entity – otherwise two regulators fight.
 
+### Opening point, minimum opening and closing
+
+Three things decide how far a valve may close:
+
+- **Opening point** (per thermostat, *Valve opens from*, usually 10 %): below this position no
+  water flows. Feel the radiator: still lukewarm at 10 %? Then its valve opens earlier, enter
+  e.g. 7 %. Still cold at 15 %? Enter a higher value.
+- **Minimum opening above opening point** (on the house): how far above its opening point a
+  valve stays at least. Heat pump: 10 %.
+- **Closing fully:** between 0 % and the opening point no water flows, so Thermogeist uses no
+  position in between. When a valve would go to its opening point or below, it gets **0 %** at
+  once – one motor run instead of a step every few minutes, and the valve is pressed shut.
+  It opens again only once the plan is at least 2 % above its opening point, and then goes
+  straight there instead of crawling through positions without water.
+
+Example, heat pump with 10 % minimum opening above opening point:
+
+| Thermostat | Opening point | Minimum position | When the room is clearly too warm |
+|---|---|---|---|
+| typical valve | 10 % (empty) | 20 % | closes to 0 % |
+| valve that opens early | 7 % | 17 % | closes to 0 % |
+
+With several thermostats in one room Thermogeist plans one position for the room and gives each
+valve the position at which it lets the same share of water through: a valve that opens earlier
+gets a little less.
+
+**Which minimum opening do I need?** A heat pump needs water flowing through its circuit. If your
+heat pump is separated from the radiators by a **parallel buffer tank** (or a hydraulic
+separator), it gets that water from the buffer and the radiator valves do not matter for it:
+**0 %** is right, and rooms may close. Without such a separation, or with a buffer in series in
+the return, keep 5–10 %. If you are unsure, ask your heating installer or keep the default.
+
+With 0 % a room that is warm enough rests at its opening point, which means closed: its radiator
+is cold. A valve with an opening point that is too high (entered, or the 10 % default when it
+really opens earlier) can still let a little water through at its "minimum": then lower its
+opening point.
+
 ### When the room is too warm
 
 Two settings on the house decide what happens when a room gets warmer than its target: the
-**dead band** (heat pump: 0.5 K) and the **minimum valve opening** (heat pump: 20 %, you may have
-changed it). Example: target 19.5 °C, dead band 0.5 K, minimum opening 30 %.
+**dead band** (heat pump: 0.5 K) and the **minimum opening above opening point** (heat pump:
+10 %, you may have changed it). Example: target 19.5 °C, dead band 0.5 K, a valve with the usual
+opening point of 10 % and 20 % minimum opening above it, so the valve stays at 30 % at least.
 
 | Room | What Thermogeist does | Limits you may see |
 |---|---|---|
@@ -221,7 +260,7 @@ changed it). Example: target 19.5 °C, dead band 0.5 K, minimum opening 30 %.
 | 19.0–19.5 °C (close to the target) | The valve may close a little early, so the room does not overshoot. | – |
 | 19.5–20.0 °C (inside the dead band) | A little too warm, still fine. The quick reaction ignores it; the valve is not opened further and may close, but not below 30 %. | `hold_when_warm`, `min_opening` |
 | 20.0–20.5 °C | As before, but now the quick reaction also pulls down. Still not below 30 %. | `hold_when_warm`, `min_opening` |
-| above 20.5 °C (dead band + 0.5 K) | **Comfort comes first:** the minimum opening no longer applies. The valve may close below 30 %, slowly, towards what the calculation says. | `min_opening_relaxed` |
+| above 20.5 °C (dead band + 0.5 K) | **Comfort comes first:** the minimum opening no longer applies. The valve may close below 30 %, slowly, towards what the calculation says; once it reaches its opening point it closes fully. | `min_opening_relaxed` |
 | back at 19.5 °C (the target) | Only now does the minimum opening apply again – at once, not slowly. In between the previous state stays, so it does not switch on and off with every tenth of a degree. | `min_opening` |
 
 **A hard rule in both directions:** a room that is too warm never gets more heat, a room that
@@ -233,8 +272,8 @@ therefore accepts half a degree too much rather than closing a valve. Only when 
 noticeably too warm does comfort win. A room that often shows `min_opening_relaxed` has a
 radiator that is too big for it at the minimum opening.
 
-Sonoff thermostats rest on their stored minimum opening (*closing degree*) while the room is
-warmer than its setpoint. Whenever the planned position is below the minimum opening,
+Sonoff thermostats rest on their stored minimum opening (*closing degree*, the thermostat's own
+minimum position from above) while the room is warmer than its setpoint. Whenever the planned position is below the minimum opening,
 Thermogeist lowers that stored value along with it, and puts it back to the minimum opening once
 the plan is there again. Sun or a gaming PC therefore no longer keep the valve at the minimum.
 It changes this value only together with the valve position, at most every 10 minutes and in
@@ -245,8 +284,8 @@ correction keeps lowering the planned position, even when the room is far above 
 overshoot means the calculation asks for too much – because of sun, devices or a heat demand
 that is set too high – and the room should not have to swing back first before that is learned.
 
-With a boiler the dead band is 0.2 K and the minimum opening 0 %, so this stage practically never
-applies.
+With a boiler the dead band is 0.2 K and the minimum opening 0 % above the opening point, so this
+stage practically never applies: valves may close fully at any time.
 
 ## Child lock
 
@@ -379,14 +418,14 @@ same, and usually that is fine:
 
 | Limit | Meaning |
 |---|---|
-| `min_opening` | The valve stays at the minimum opening of your heating type (heat pump: 20 %). |
+| `min_opening` | The valve stays at its minimum opening: its opening point plus the house setting (heat pump: 10 % above, so 20 % for a typical valve). With 0 % above, that is the opening point, and the valve is closed. |
 | `min_opening_relaxed` | The room is more than the dead band + 0.5 K above its target, so the valve may close below the minimum opening ([when the room is too warm](#when-the-room-is-too-warm)). Typical for radiators that are too big for the room. |
 | `hold_when_warm` | The room is above its target, so the valve is not opened further, whatever the calculation says. |
 | `hold_when_cold` | The room is more than the dead band below its target, so the valve is not closed further, whatever the calculation says. |
 | `rate_limit` | The valve moves slowly on purpose (heat pump: max. 10 % per 30 minutes). |
 | `saturated` | The valve is fully open or at its lowest allowed position. |
 | `stopped` | Central mode *Stop*: 0 %. |
-| `safety` | The room sensor is silent: the valve goes to the minimum opening, at least 20 %. |
+| `safety` | The room sensor is silent: the valve goes to its minimum opening, at least 20 %. |
 
 Each thermostat's *Kind* sensor shows what Thermogeist did with it: `last_write` and `last_write_value`, `last_confirmation`, `rewrites_last_hour` and `valve_refresh_minutes`. By setpoint: `last_write`, `last_write_value` (the setpoint sent) and `setpoint_offset` (the correction added to the room target).
 

@@ -16,7 +16,11 @@ from enum import StrEnum
 from typing import Any
 
 from .radiator import available_output_w
-from .valve import DEFAULT_FLOW_AT_REFERENCE_PCT, valve_for_heat_share
+from .valve import (
+    DEFAULT_FLOW_AT_REFERENCE_PCT,
+    TYPICAL_OPENING_POINT_PCT,
+    valve_for_heat_share,
+)
 
 FULL_PCT = 100.0
 # CTL-031: 15 % valve per kelvin of error. Calm enough for heat pumps, still noticeable.
@@ -65,8 +69,11 @@ class ControllerSettings:
     """Effective control settings of the house (CTL-014)."""
 
     min_opening_pct: float
+    """Absolute position for the room (CTL-026: its opening point + the house distance)."""
     dead_band_k: float
     max_change_pct_per_30min: float
+    opening_point_pct: float = TYPICAL_OPENING_POINT_PCT
+    """CTL-025: the room's opening point; opening counts the rate limit from here."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,8 +125,9 @@ def feed_forward_pct(
     room_c: float | None,
     spread_k: float | None = None,
     flow_at_20_pct: float = DEFAULT_FLOW_AT_REFERENCE_PCT,
+    opening_point_pct: float = TYPICAL_OPENING_POINT_PCT,
 ) -> float | None:
-    """Valve position that gives the room the heat it needs (CTL-030, CTL-036)."""
+    """Valve position that gives the room the heat it needs (CTL-030, CTL-036, CTL-024)."""
     if demand_w is None or not rated_output_w or flow_c is None or room_c is None:
         return None
     available = available_output_w(rated_output_w, flow_c, room_c, spread_k)
@@ -127,7 +135,12 @@ def feed_forward_pct(
         return FULL_PCT
     # CTL-036: the valve position that gives this share of the fully open output.
     return valve_for_heat_share(
-        min(1.0, demand_w / available), flow_c, room_c, spread_k, flow_at_20_pct
+        min(1.0, demand_w / available),
+        flow_c,
+        room_c,
+        spread_k,
+        flow_at_20_pct,
+        opening_point_pct,
     )
 
 
@@ -338,6 +351,9 @@ class RoomController:
         last = self.state.last_output_pct
         if last is None or elapsed_h <= 0:
             return output
+        if output > last and last < settings.opening_point_pct:
+            # CTL-025: no water flows below the opening point; do not crawl through it.
+            last = min(output, settings.opening_point_pct)
         max_delta = settings.max_change_pct_per_30min * elapsed_h * 60 / MINUTES_PER_RATE_WINDOW
         if abs(output - last) > max_delta:
             limits.append(Limit.RATE_LIMIT)

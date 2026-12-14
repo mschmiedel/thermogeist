@@ -90,6 +90,8 @@ class ThermostatControl:
     setpoint_written_at: datetime | None = None
     resync: bool = False
     """OVR-004/OVR-005: a device setpoint change was ignored; put our value back."""
+    dead_zone_closed: bool = False
+    """CTL-025: closed fully below the opening point; opens again only a little above it."""
 
 
 class ControlManager:
@@ -302,7 +304,9 @@ class ControlManager:
         """Write the planned position; returns False if Thermogeist gave up on this room."""
         control = self.thermostats[tid]
         write_entity = thermostat.roles[Role.VALVE_WRITE]
-        output_pct = plan.output_pct
+        output_pct, closed = self._runtime.thermostat_write_pct(
+            tid, plan.output_pct, control.dead_zone_closed
+        )
         now = self._runtime.now()
         urgent_now = bool({Limit.WINDOW, Limit.STOPPED, Limit.SAFETY} & set(plan.limits))
         urgent = urgent_now or control.last_write_urgent
@@ -312,6 +316,7 @@ class ControlManager:
         ):
             await self._async_write_number(tid, write_entity, output_pct)
             supervisor.written(output_pct, now)
+            control.dead_zone_closed = closed
             control.last_write_urgent = urgent_now
             control.last_sent_at = now
             control.last_write_at, control.last_write_pct = now, output_pct
@@ -355,8 +360,9 @@ class ControlManager:
         # the minimum (too warm, window, stop) must reach the valve in that state too. It follows
         # the position last written, not the plan, so it is bundled like the valve (ACT-046).
         written = self.thermostats[tid].supervisor.last_written_pct
-        position = plan.output_pct if written is None else written
-        minimum = min(self._runtime.controller_settings().min_opening_pct, float(round(position)))
+        if written is None:
+            written, _ = self._runtime.thermostat_write_pct(tid, plan.output_pct, closed=False)
+        minimum = min(self._runtime.thermostat_minimum_pct(tid), float(round(written)))
         desired = 100.0 - minimum if thermostat.valve_min_inverted else minimum
         if self._number(entity) != desired:
             await self._async_write_number(tid, entity, desired)

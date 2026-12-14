@@ -65,10 +65,12 @@ Test setup: pipe probe (e.g. SNZB-02LD) on the flow pipe at the valve, values in
 
 - Valve that does not close (DIA-060 to DIA-066): the result bands (40 % / 15 % of the predicted drop), the 4 suspect hours in 24 h and the 3 h check duration are first guesses. Fit them with field data: Büro after its recalibration (2026-11-27), rooms with computers (PyM) and the wood stove (Esszimmer) as cases that must not end in `not_closing`. Also open: whether a TRVZB re-references its position at the closing stop, and whether a weak closing stop shows in `valve_closing_limit_voltage`. Field data 2026-11-21 to 2026-12-07: the user recalibrates TRVZBs by hand whenever a valve stops closing (PyM 7 times in two weeks, Büro 5, Roy 4), the valve body seals with a manual cap, and the room recalibrated most often also moves its motor most often (PyM about 45 movements a day, Alex about 8; Esszimmer, 35 a day and one calibration, does not fit). The limit voltages change with each calibration and stay constant in between, except PyM twice (2026-11-27, 2026-12-02) without a calibration; the motor running voltage shows no trend between calibrations, so what drifts is not visible in the reported values. Unclear whether fewer, larger valve moves (dead band, CTL rate limit) reduce the drift and the self-recalibrations, and whether `idle_steps` (Büro 52 → 20 with the 62-step calibration) is the free travel before the pin.
 - Thresholds for "significant jump" in the learning state (LRN-011).
-- Default minimum opening in the heat-pump profile: 20 % since the valve characteristic of CTL-036
-  (40 % gave nearly the full output). Field experience with the Bosch HT II: flow is not
-  guaranteed at 20 %, likely at 25 %, safe at 30 %; such houses may need to raise it until CTL-023
-  measures it per thermostat.
+- Default minimum opening in the heat-pump profile: 10 % above the opening point (CTL-026), 20 %
+  for a typical valve, since the valve characteristic of CTL-036 (40 % gave nearly the full
+  output). Field experience with the Bosch HT II: flow is not guaranteed at 20 %, likely at 25 %,
+  safe at 30 %; such houses may need a larger distance or an entered opening point until CTL-023
+  measures it per thermostat. Whether 2 % (`DEAD_ZONE_REOPEN_PCT`, CTL-025) is enough against
+  switching between 0 and the opening point: check the motor runs per day in the field.
 - Default *valve flow at 20 %* (CTL-036): 30 % is a middle value between a valve whose flow follows
   its stroke (11 %) and one field finding with Sonoff TRVZB (about 50 %). Collect values from
   other valves and thermostats; LRN-003 is to learn it from the heat generator's heat.

@@ -3,7 +3,7 @@ from homeassistant.core import HomeAssistant
 
 from .conftest import setup_house
 
-MIN_OPENING = "number.home_minimum_valve_opening"
+MIN_OPENING = "number.home_minimum_opening_above_opening_point"
 DEAD_BAND = "number.home_dead_band"
 RESET = "button.home_reset_control_settings_to_profile"
 
@@ -47,5 +47,5 @@ async def test_reset_restores_profile(hass: HomeAssistant, outdoor_sensor: str) 
 
     await hass.services.async_call("button", "press", {"entity_id": RESET}, blocking=True)
 
-    assert hass.states.get(MIN_OPENING).state == "20.0"
+    assert hass.states.get(MIN_OPENING).state == "10.0"
     assert hass.states.get(MIN_OPENING).attributes["source"] == "profile"

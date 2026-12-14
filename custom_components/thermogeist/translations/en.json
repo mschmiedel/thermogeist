@@ -348,7 +348,7 @@
     },
     "number": {
       "min_valve_opening": {
-        "name": "Minimum valve opening"
+        "name": "Minimum opening above opening point"
       },
       "dead_band": {
         "name": "Dead band"
@@ -555,11 +555,13 @@
           "description": "Choose the thermostat device. Thermogeist recognises known models and fills in the rest.",
           "data": {
             "device": "Thermostat",
-            "rated_output": "Radiator rated output"
+            "rated_output": "Radiator rated output",
+            "opening_point": "Valve opens from"
           },
           "data_description": {
             "device": "The thermostat device in Home Assistant (it must have a climate entity).",
-            "rated_output": "Optional. The radiator's output in W at 75/65/20 °C from its data sheet or type plate. Enables the feed-forward and, later, sizing diagnostics."
+            "rated_output": "Optional. The radiator's output in W at 75/65/20 °C from its data sheet or type plate. Enables the feed-forward and, later, sizing diagnostics.",
+            "opening_point": "Optional, in %. The valve position below which no water flows. Usually leave empty (10 %). If the radiator is still lukewarm at 10 %, enter a lower value, e.g. 7 %; if it stays cold until a higher position, a higher one. Used for the estimated output, the valve planning and this valve's minimum opening (its opening point plus the house setting)."
           }
         },
         "roles": {

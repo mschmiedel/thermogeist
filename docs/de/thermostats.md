@@ -47,6 +47,7 @@ flowchart TD
 |---|---|
 | Thermostat | Das Thermostat-Gerät in Home Assistant (es braucht eine Klima-Entität). |
 | Heizkörper-Nennleistung | Optional. Die Leistung des Heizkörpers in W bei 75/65/20 °C laut Datenblatt oder Typenschild. |
+| Ventil öffnet ab | Optional, 0–20 %. Die Ventilstellung, unter der kein Wasser fließt; leer heißt 10 %. Kleiner stellen, wenn der Heizkörper bei 10 % noch lauwarm ist. Bestimmt auch die Mindestöffnung dieses Ventils ([Details](#öffnungspunkt-mindestöffnung-und-schließen)). |
 
 ### Schritt 2: Was macht was?
 
@@ -218,11 +219,52 @@ pro Stunde neu, schaltet den Raum dann zurück auf Beobachten und zeigt einen Re
 Bevor du Regeln einschaltest: Stell eigene Automationen, Dashboards und Sprachassistenten vom
 Thermostat auf die Klima-Entität des Raums um – sonst arbeiten zwei Regler gegeneinander.
 
+### Öffnungspunkt, Mindestöffnung und Schließen
+
+Drei Dinge entscheiden, wie weit ein Ventil schließen darf:
+
+- **Öffnungspunkt** (je Thermostat, *Ventil öffnet ab*, meist 10 %): Unter dieser Stellung
+  fließt kein Wasser. Fühl am Heizkörper: Bei 10 % noch lauwarm? Dann öffnet sein Ventil früher,
+  trag z. B. 7 % ein. Bei 15 % noch kalt? Trag einen höheren Wert ein.
+- **Mindestöffnung über Öffnungspunkt** (am Haus): wie weit über seinem Öffnungspunkt ein Ventil
+  mindestens bleibt. Wärmepumpe: 10 %.
+- **Ganz schließen:** Zwischen 0 % und dem Öffnungspunkt fließt kein Wasser, deshalb nutzt
+  Thermogeist dort keine Stellung. Würde ein Ventil auf seinen Öffnungspunkt oder darunter
+  gehen, bekommt es sofort **0 %** – eine Motorfahrt statt alle paar Minuten ein Schritt, und das
+  Ventil wird fest zugedrückt. Wieder auf geht es erst, wenn die Planung mindestens 2 % über
+  seinem Öffnungspunkt liegt, und dann direkt dorthin, statt durch Stellungen ohne Wasser zu
+  kriechen.
+
+Beispiel, Wärmepumpe mit 10 % Mindestöffnung über Öffnungspunkt:
+
+| Thermostat | Öffnungspunkt | Kleinste Stellung | Wenn der Raum deutlich zu warm ist |
+|---|---|---|---|
+| übliches Ventil | 10 % (leer) | 20 % | schließt auf 0 % |
+| Ventil, das früh öffnet | 7 % | 17 % | schließt auf 0 % |
+
+Bei mehreren Thermostaten in einem Raum plant Thermogeist eine Stellung für den Raum und gibt
+jedem Ventil die Stellung, bei der es denselben Anteil Wasser durchlässt: Ein Ventil, das früher
+öffnet, bekommt etwas weniger.
+
+**Welche Mindestöffnung brauche ich?** Eine Wärmepumpe braucht Wasser, das durch ihren Kreis
+fließt. Ist deine Wärmepumpe über einen **parallel eingebundenen Pufferspeicher** (oder eine
+hydraulische Weiche) von den Heizkörpern getrennt, bekommt sie dieses Wasser aus dem Puffer, und
+die Heizkörperventile sind für sie egal: **0 %** ist richtig, Räume dürfen schließen. Ohne so eine
+Trennung oder mit einem Puffer in Reihe im Rücklauf bleib bei 5–10 %. Bist du unsicher, frag
+deinen Heizungsbauer oder lass die Voreinstellung.
+
+Mit 0 % ruht ein Raum, der warm genug ist, auf seinem Öffnungspunkt, also geschlossen: Sein
+Heizkörper ist kalt. Ein Ventil mit zu hohem Öffnungspunkt (eingetragen, oder die Voreinstellung
+10 %, obwohl es früher öffnet) kann auf seinem „Minimum“ noch etwas Wasser durchlassen: Dann
+setz seinen Öffnungspunkt herunter.
+
 ### Wenn der Raum zu warm ist
 
 Zwei Einstellungen am Haus bestimmen, was passiert, wenn ein Raum wärmer als sein Ziel wird: das
-**Totband** (Wärmepumpe: 0,5 K) und die **Mindestöffnung Ventil** (Wärmepumpe: 20 %, vielleicht
-hast du sie geändert). Beispiel: Ziel 19,5 °C, Totband 0,5 K, Mindestöffnung 30 %.
+**Totband** (Wärmepumpe: 0,5 K) und die **Mindestöffnung über Öffnungspunkt** (Wärmepumpe: 10 %,
+vielleicht hast du sie geändert). Beispiel: Ziel 19,5 °C, Totband 0,5 K, ein Ventil mit dem
+üblichen Öffnungspunkt von 10 % und 20 % Mindestöffnung darüber, das Ventil bleibt also bei
+mindestens 30 %.
 
 | Raum | Was Thermogeist tut | Mögliche Grenzen |
 |---|---|---|
@@ -230,7 +272,7 @@ hast du sie geändert). Beispiel: Ziel 19,5 °C, Totband 0,5 K, Mindestöffnung 
 | 19,0–19,5 °C (nah am Ziel) | Das Ventil darf etwas früher schließen, damit der Raum nicht überschießt. | – |
 | 19,5–20,0 °C (im Totband) | Etwas zu warm, aber noch im Rahmen. Die schnelle Reaktion ignoriert das; das Ventil wird nicht weiter geöffnet und darf schließen, aber nicht unter 30 %. | `hold_when_warm`, `min_opening` |
 | 20,0–20,5 °C | Wie eben, aber jetzt zieht auch die schnelle Reaktion nach unten. Trotzdem nicht unter 30 %. | `hold_when_warm`, `min_opening` |
-| über 20,5 °C (Totband + 0,5 K) | **Behaglichkeit geht vor:** Die Mindestöffnung gilt nicht mehr. Das Ventil darf unter 30 % schließen, langsam, Richtung dessen, was die Rechnung sagt. | `min_opening_relaxed` |
+| über 20,5 °C (Totband + 0,5 K) | **Behaglichkeit geht vor:** Die Mindestöffnung gilt nicht mehr. Das Ventil darf unter 30 % schließen, langsam, Richtung dessen, was die Rechnung sagt; erreicht es seinen Öffnungspunkt, schließt es ganz. | `min_opening_relaxed` |
 | zurück bei 19,5 °C (Ziel) | Erst jetzt gilt die Mindestöffnung wieder – sofort, nicht langsam. Dazwischen bleibt der vorherige Zustand, damit sie nicht bei jedem Zehntelgrad an- und ausgeht. | `min_opening` |
 
 **Eine harte Regel in beide Richtungen:** Ein zu warmer Raum bekommt nie mehr Wärme, ein
@@ -242,8 +284,8 @@ Deshalb nimmt Thermogeist lieber ein halbes Grad zu viel in Kauf, als ein Ventil
 Erst wenn es spürbar zu warm wird, hat die Behaglichkeit Vorrang. Zeigt ein Raum oft
 `min_opening_relaxed`, ist sein Heizkörper bei der Mindestöffnung zu groß für ihn.
 
-Sonoff-Thermostate ruhen auf ihrer gespeicherten Mindestöffnung (*Schließstellung*), solange
-der Raum wärmer als sein Sollwert ist. Liegt die geplante Stellung unter der Mindestöffnung,
+Sonoff-Thermostate ruhen auf ihrer gespeicherten Mindestöffnung (*Schließstellung*, die eigene
+kleinste Stellung dieses Thermostats von oben), solange der Raum wärmer als sein Sollwert ist. Liegt die geplante Stellung unter der Mindestöffnung,
 senkt Thermogeist diesen gespeicherten Wert mit ab und setzt ihn auf die Mindestöffnung zurück,
 sobald die Planung wieder dort ist. Sonne oder ein Gaming-PC halten das Ventil so nicht mehr auf
 der Mindestöffnung.
@@ -256,8 +298,8 @@ dauerhaft zu warm, verlangt die Rechnung zu viel – wegen Sonne, Geräten oder 
 angesetzten Wärmebedarf –, und der Raum soll nicht erst zurückschwingen müssen, bevor das gelernt
 wird.
 
-Beim Kessel ist das Totband 0,2 K und die Mindestöffnung 0 %; diese Stufe greift dort praktisch
-nie.
+Beim Kessel ist das Totband 0,2 K und die Mindestöffnung 0 % über dem Öffnungspunkt; diese Stufe
+greift dort praktisch nie: Ventile dürfen jederzeit ganz schließen.
 
 ## Kindersicherung
 
@@ -395,14 +437,14 @@ sind selten genau gleich, und meistens ist das in Ordnung:
 
 | Grenze | Bedeutung |
 |---|---|
-| `min_opening` | Das Ventil bleibt auf der Mindestöffnung deiner Heizungsart (Wärmepumpe: 20 %). |
+| `min_opening` | Das Ventil bleibt auf seiner Mindestöffnung: Öffnungspunkt plus Haus-Einstellung (Wärmepumpe: 10 % darüber, bei einem üblichen Ventil also 20 %). Mit 0 % darüber ist das der Öffnungspunkt, und das Ventil ist zu. |
 | `min_opening_relaxed` | Der Raum liegt mehr als Totband + 0,5 K über seinem Ziel, das Ventil darf unter die Mindestöffnung ([Wenn der Raum zu warm ist](#wenn-der-raum-zu-warm-ist)). Typisch für Heizkörper, die für den Raum zu groß sind. |
 | `hold_when_warm` | Der Raum ist über seinem Ziel, deshalb wird das Ventil nicht weiter geöffnet, egal was die Rechnung sagt. |
 | `hold_when_cold` | Der Raum ist mehr als das Totband unter seinem Ziel, deshalb wird das Ventil nicht weiter geschlossen, egal was die Rechnung sagt. |
 | `rate_limit` | Das Ventil bewegt sich absichtlich langsam (Wärmepumpe: max. 10 % pro 30 Minuten). |
 | `saturated` | Das Ventil ist ganz offen oder an seiner untersten erlaubten Stellung. |
 | `stopped` | Zentralmodus *Aus*: 0 %. |
-| `safety` | Der Raumsensor schweigt: Das Ventil geht auf die Mindestöffnung, mindestens 20 %. |
+| `safety` | Der Raumsensor schweigt: Das Ventil geht auf seine Mindestöffnung, mindestens 20 %. |
 
 Der Sensor *Art* jedes Thermostats zeigt, was Thermogeist damit getan hat: `last_write` und `last_write_value`, `last_confirmation`, `rewrites_last_hour` und `valve_refresh_minutes`. Über Sollwert: `last_write`, `last_write_value` (der geschickte Sollwert) und `setpoint_offset` (die Korrektur auf das Raumziel).
 

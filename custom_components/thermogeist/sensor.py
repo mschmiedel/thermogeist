@@ -384,6 +384,14 @@ class EstimatedOutputSensor(RoomEntity, SensorEntity):
                     "valve_pct": _round_or_none(r.valve_pct, 0),
                     "valve_source": r.valve_source.value if r.valve_source else None,
                 }
+                | (
+                    {
+                        "opening_point_pct": _round_or_none(r.opening_point_pct, 0),
+                        "opening_point_source": r.opening_point_source.value,
+                    }
+                    if r.opening_point_source is not None
+                    else {}
+                )
                 | ({"stage": r.stage} if r.stage is not None else {})
                 for r in estimate.radiators
             },

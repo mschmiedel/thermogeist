@@ -31,7 +31,7 @@ Die drei Summen umfassen dieselben Räume, du kannst sie also direkt vergleichen
 | Rücklauftemperatur | Der gemittelte Rücklauf. | Rücklauf-Sensor gewählt | der Sensor liefert keinen Wert |
 | Spreizung | Vorlauf minus Rücklauf, begrenzt auf 1–10 K; ersetzt die angenommenen 5 K. | Vorlauf- und Rücklauf-Sensor gewählt | einer davon liefert keinen Wert |
 | Vorlauf am Auslegungstag | Der Vorlauf, den deine Heizung am kältesten Auslegungstag erreicht, aus der Heizkurve, die Thermogeist lernt ([FAQ](faq/radiator_sizing.md)). Attribute: `slope_k_per_k`, `hours`, `outdoor_min_c`, `outdoor_max_c`, `confidence`. Mit eingegebener Heizkurve kommt er aus dieser Kurve (`source`: `heating_curve` und die beiden Punkte). Diagnose. | Vorlauf-Sensor gewählt oder Heizkurve eingegeben | weniger als 48 Heizstunden über mindestens 5 K Außentemperatur gelernt, oder keine Normaußentemperatur |
-| Mindestöffnung Ventil | Wie weit ein Ventil beim Regeln mindestens offen bleibt, in %. Wärmepumpe 20 %: Das Wasser soll immer durch die Heizkörper fließen können, sonst schaltet die Wärmepumpe ständig ein und aus. 20 % reichen: Ein Ventil lässt dort schon etwa ein Drittel des Wassers durch (siehe *Ventil-Durchfluss bei 20 %*). Nur wenn ein Raum deutlich zu warm ist (mehr als Totband + 0,5 K über dem Ziel), darf das Ventil darunter ([Wenn der Raum zu warm ist](thermostats.md#wenn-der-raum-zu-warm-ist)). Kessel und Elektro: 0 %. Konfiguration. | immer | – |
+| Mindestöffnung über Öffnungspunkt | Wie weit ein Ventil beim Regeln mindestens offen bleibt, gezählt ab der Stellung, ab der es Wasser durchlässt (sein *Öffnungspunkt*, meist 10 %). Wärmepumpe 10 %: Ein übliches Ventil bleibt bei mindestens 20 %, ein Ventil, das ab 7 % öffnet, bei 17 % – so fließt durch jeden Heizkörper etwa gleich viel Wasser, sonst schaltet die Wärmepumpe ständig ein und aus. Nur wenn ein Raum deutlich zu warm ist (mehr als Totband + 0,5 K über dem Ziel), darf das Ventil darunter ([Wenn der Raum zu warm ist](thermostats.md#wenn-der-raum-zu-warm-ist)). **0 %** heißt: Das Ventil darf schließen, Thermogeist schließt es dann ganz ([Öffnungspunkt, Mindestöffnung und Schließen](thermostats.md#öffnungspunkt-mindestöffnung-und-schließen)). Kessel und Elektro: 0 %. Konfiguration. | immer | – |
 | Totband | Wie viel wärmer als sein Ziel ein Raum werden darf, bevor die Regelung deswegen das Ventil zudreht, in K. Beispiel Wärmepumpe 0,5 K, Ziel 21 °C: Bis 21,5 °C bleibt das Ventil ruhig – etwas Sonne oder Kochen lässt es in Ruhe. Bleibt der Raum lange zu warm, nimmt die langsame Korrektur trotzdem nach und nach zurück. Unter dem Ziel gibt es kein Totband: Ist es zu kalt, reagiert die Regelung sofort. Konfiguration. | immer | – |
 | Max. Ventiländerung pro 30 min | Wie weit sich ein Ventil in 30 Minuten höchstens bewegt, in Prozentpunkten. Wärmepumpe 10: von 40 % auf 70 % dauert mindestens anderthalb Stunden. So ändert sich der Wasserdurchfluss nur langsam, und die Wärmepumpe läuft gleichmäßig. Ausnahmen: Nach einem geschlossenen Fenster oder einer Sicherheitsabschaltung geht es sofort zurück auf den Plan, und ein zu warmer Raum wird nie weiter geöffnet. Konfiguration. | immer | – |
 | Max. Absenkung | Für Zeitpläne und *Abwesend*: um wie viel Kelvin ein Raum dann höchstens kühler werden darf. Wärmepumpe 2 K, weil tiefes Absenken beim Wiederaufheizen mehr kostet, als es spart. **Wirkt noch nicht** – Zeitpläne sind geplant. Konfiguration. | immer | – |
@@ -95,7 +95,8 @@ Thermogeist schätzt für jedes Thermostat mit Nennleistung in zwei Schritten:
    Spreizung/2 − Raum) / 49,8 K)^1,3. Ohne Rücklauf-Sensor wird eine Spreizung von 5 K
    angenommen. Stimmt die Nennleistung, ist diese Zahl recht belastbar.
 2. **Bei der aktuellen Ventilstellung,** in zwei Schritten:
-   - *Ventil → Wasser:* Unter 10 % fließt praktisch kein Wasser. Darüber steigt der Durchfluss
+   - *Ventil → Wasser:* Unter 10 % fließt praktisch kein Wasser (der *Öffnungspunkt*; je
+     Thermostat einstellbar, siehe unten). Darüber steigt der Durchfluss
      schnell, weil Ventileinsätze schon auf den ersten Millimetern viel Wasser durchlassen. Wie
      schnell, sagt die Haus-Einstellung *Ventil-Durchfluss bei 20 %* (Voreinstellung 30 %).
    - *Wasser → Wärme:* Mit weniger Wasser kühlt das Wasser im Heizkörper stärker ab und gibt
@@ -121,6 +122,15 @@ Mit der Voreinstellung und 40 °C Vorlauf, Raum 19,5 °C, ohne Rücklauf-Sensor:
 Geregelt wird also vor allem zwischen 10 und 30 %. Beispiel: Nennleistung 700 W, Vorlauf 40 °C,
 Raum 19,5 °C, kein Rücklauf-Sensor → ganz offen etwa 186 W. Bei 20 % Ventil schätzt Thermogeist
 etwa 132 W.
+
+**Öffnungspunkt je Thermostat:** Ventile sind verschieden. Ist ein Heizkörper bei 10 % noch
+lauwarm, lässt sein Ventil früher Wasser durch: Trag im Thermostat-Dialog unter *Ventil öffnet
+ab* einen kleineren Wert ein (z. B. 7 %). Bleibt er bis zu einer höheren Stellung kalt, einen
+größeren (bis 20 %). Die Attribute zeigen je Heizkörper `opening_point_pct` und
+`opening_point_source` (`default` = Standard oder `entered` = eingetragen). Das ändert die
+Schätzung, die Ventilplanung und die Mindestöffnung dieses Ventils
+([Details](thermostats.md#öffnungspunkt-mindestöffnung-und-schließen)); der Raum lernt seinen
+Bedarf neu.
 
 **Welche Ventilstellung:** die, die das Thermostat meldet (`valve_source: reported`), bei Sonoff-Thermostaten die ermittelte (`derived`, siehe *Ventilstellung*). Meldet es
 keine und stellt Thermogeist das Ventil selbst, die geplante (`planned`). Ein Thermostat über
