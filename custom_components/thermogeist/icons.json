@@ -204,6 +204,12 @@
         "state": {
           "on": "mdi:radiator-disabled"
         }
+      },
+      "holiday_setback_active": {
+        "default": "mdi:thermometer-chevron-down",
+        "state": {
+          "off": "mdi:thermometer"
+        }
       }
     },
     "datetime": {

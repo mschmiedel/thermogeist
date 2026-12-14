@@ -49,6 +49,38 @@ heat pump (it heats up slowly at a low flow temperature, which is efficient), 8 
 end, the central mode goes back to *Auto* by itself and the logbook says so – also if Home
 Assistant was off at that moment.
 
+## Lower the heat pump, too
+
+Thermogeist only controls the rooms; it never writes to your heat pump or boiler. If only the
+rooms are lowered, the heat generator keeps its full flow temperature: the valves throttle,
+little heat is taken, and a heat pump switches on and off all the time.
+
+So lower the heating curve as well. The house has the binary sensor **Holiday setback active**
+for this: on while the holiday target applies, off as soon as heating up starts – not only at
+the end, so your heat pump has its full flow temperature again while the rooms heat up.
+Attributes: `setback_k`, `until`, `preheat_from`.
+
+Example for a Panasonic Aquarea with HeishaMon, whose zone offset shifts the flow temperature
+(adapt both entity ids and your normal offset; here it is +1 K):
+
+```yaml
+automation:
+  - alias: "Heat pump: holiday setback"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.home_holiday_setback_active
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.heishamon_zone_1_offset
+        data:
+          value: "{{ -3 if trigger.to_state.state == 'on' else 1 }}"
+```
+
+How much lower? −4 K on the flow is a careful start. A house whose rooms go from 21 to 17 °C
+needs roughly 5–7 K less flow at 0 °C outside. If the heat pump still cycles a lot, go further
+down; if rooms fall below their holiday target, go less far.
+
 ## Turning a thermostat during the holiday
 
 Someone looks after the house or you come back early and turn a thermostat? Its display shows

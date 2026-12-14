@@ -49,6 +49,39 @@ Um die **Vorlaufzeit Aufheizen** vor dem Ende zielen die Räume wieder auf ihren
 wann das beginnt. Am Ende geht der Zentralmodus von selbst auf *Automatisch* zurück, und das
 Logbuch vermerkt es – auch wenn Home Assistant in dem Moment aus war.
 
+## Auch die Wärmepumpe absenken
+
+Thermogeist regelt nur die Räume; es schreibt nie an deine Wärmepumpe oder deinen Kessel. Werden
+nur die Räume abgesenkt, liefert der Wärmeerzeuger weiter den vollen Vorlauf: Die Ventile
+drosseln, es wird kaum Wärme abgenommen, und eine Wärmepumpe schaltet ständig ein und aus
+(taktet).
+
+Senk deshalb auch die Heizkurve ab. Dafür hat das Haus den Binärsensor **Urlaubsabsenkung
+aktiv**: an, solange das Urlaubsziel gilt, aus, sobald das Aufheizen beginnt – nicht erst am
+Ende, damit deine Wärmepumpe beim Aufheizen wieder den vollen Vorlauf hat. Attribute:
+`setback_k`, `until`, `preheat_from`.
+
+Beispiel für eine Panasonic Aquarea mit HeishaMon, deren Zonen-Offset den Vorlauf verschiebt
+(beide Entitäts-IDs und deinen normalen Offset anpassen; hier +1 K):
+
+```yaml
+automation:
+  - alias: "Wärmepumpe: Urlaubsabsenkung"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.home_urlaubsabsenkung_aktiv
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.heishamon_zone_1_offset
+        data:
+          value: "{{ -3 if trigger.to_state.state == 'on' else 1 }}"
+```
+
+Wie viel tiefer? −4 K am Vorlauf sind ein vorsichtiger Start. Ein Haus, dessen Räume von 21 auf
+17 °C fallen, braucht bei 0 °C außen grob 5–7 K weniger Vorlauf. Taktet die Wärmepumpe immer
+noch viel, geh weiter runter; fallen Räume unter ihr Urlaubsziel, weniger weit.
+
 ## Am Thermostat drehen während des Urlaubs
 
 Jemand schaut nach dem Haus, oder du kommst früher zurück und drehst am Thermostat? Sein

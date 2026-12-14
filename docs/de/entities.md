@@ -16,6 +16,7 @@ keinen Wert zeigt. Diagnose- und Konfigurations-Entitäten findest du auf der Ge
 | Urlaub bis | Wann der Urlaub endet; danach geht der Zentralmodus auf *Automatisch* zurück. | immer | kein Ende gesetzt |
 | Wiederaufheizen ab | Wann die Räume vor Urlaubsende wieder aufheizen. | immer | kein Ende gesetzt |
 | Urlaub: kein Enddatum | Taste: löscht *Urlaub bis*. | immer | – |
+| Urlaubsabsenkung aktiv | An, solange das Urlaubsziel gilt, aus ab Beginn des Aufheizens: damit senkst du die Heizkurve deiner Wärmepumpe ab ([Urlaub](holiday.md#auch-die-wärmepumpe-absenken)). Attribute `setback_k`, `until`, `preheat_from`. | immer | – |
 | Heizungsart | Wärmepumpe, Kessel oder Elektro-Direktheizung – bestimmt, wie ruhig Thermogeist regelt. Diagnose. | immer | – |
 | Heizlast | Die eingetragene Heizlast in kW: was das Haus am kältesten Auslegungstag braucht. Ein fester Planungswert, nicht der Bedarf von jetzt (siehe *Wärmebedarf der Räume* unten). Diagnose. | immer | keine Heizlast eingetragen |
 | Normaußentemperatur | Die Außentemperatur, für die die Heizlast berechnet wurde. Diagnose. | immer | nicht eingetragen |

@@ -418,6 +418,9 @@
       },
       "heater_not_running": {
         "name": "{heater} läuft nicht"
+      },
+      "holiday_setback_active": {
+        "name": "Urlaubsabsenkung aktiv"
       }
     },
     "datetime": {

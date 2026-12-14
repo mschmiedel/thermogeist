@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Windows and doors of a room at a glance (spec RUL-010, RUL-014, RUL-015)."""
+"""Windows of a room, heater problems and the holiday signal (RUL-010, RUL-014, RUL-058)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import ThermogeistConfigEntry
 from .core.decisions import ReasonCode
 from .core.profiles import ControlSetting
-from .entity import HeaterEntity, RoomEntity
+from .entity import HeaterEntity, HouseEntity, RoomEntity
 
 
 async def async_setup_entry(
@@ -21,6 +21,7 @@ async def async_setup_entry(
     entry: ThermogeistConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    async_add_entities([HolidaySetbackSensor(entry)])
     for room_id, state in entry.runtime_data.rooms.items():
         if state.room.window_entities:
             async_add_entities([RoomWindowSensor(entry, room_id)], config_subentry_id=room_id)
@@ -29,6 +30,28 @@ async def async_setup_entry(
             async_add_entities(
                 [HeaterProblemSensor(entry, heater_id)], config_subentry_id=heater.room_id
             )
+
+
+class HolidaySetbackSensor(HouseEntity, BinarySensorEntity):
+    """RUL-058: lets an automation lower the heat generator while the holiday target applies."""
+
+    def __init__(self, entry: ThermogeistConfigEntry) -> None:
+        super().__init__(entry, "holiday_setback_active")
+
+    @property
+    def is_on(self) -> bool:
+        return self.runtime.holiday_away()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        runtime = self.runtime
+        until = runtime.holiday_until
+        preheat_from = runtime.holiday_preheat_from()
+        return {
+            "setback_k": runtime.settings()[ControlSetting.HOLIDAY_SETBACK].value,
+            "until": until.isoformat() if until else None,
+            "preheat_from": preheat_from.isoformat() if preheat_from else None,
+        }
 
 
 class HeaterProblemSensor(HeaterEntity, BinarySensorEntity):
