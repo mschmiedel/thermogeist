@@ -159,7 +159,10 @@ async def test_setpoint_survives_reload(
     entry = await setup_house(hass, HOUSE_WITH_LOAD, [LIVING_ROOM])
 
     await hass.services.async_call(
-        "climate", "set_temperature", {"entity_id": CLIMATE, "temperature": 21.5}, blocking=True
+        "number",
+        "set_value",
+        {"entity_id": "number.living_room_base_setpoint", "value": 21.5},
+        blocking=True,
     )
     assert hass.states.get(CLIMATE).attributes["temperature"] == 21.5
 

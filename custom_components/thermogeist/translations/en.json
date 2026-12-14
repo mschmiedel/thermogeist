@@ -268,7 +268,8 @@
           "startup_hold": "Waiting after restart",
           "device_overrides_valve": "Thermostat regulates on its own",
           "holiday": "Holiday",
-          "holiday_preheat": "Heating up before the holiday ends"
+          "holiday_preheat": "Heating up before the holiday ends",
+          "manual_override": "Set by hand"
         }
       },
       "target_setpoint": {
@@ -385,6 +386,9 @@
       },
       "holiday_preheat": {
         "name": "Holiday heat-up time"
+      },
+      "base_setpoint": {
+        "name": "Base setpoint"
       }
     },
     "button": {
@@ -402,6 +406,9 @@
       },
       "clear_holiday_end": {
         "name": "Holiday: no end date"
+      },
+      "end_override": {
+        "name": "End override"
       }
     },
     "switch": {
@@ -754,9 +761,6 @@
     "no_thermostat": {
       "message": "This room has no thermostat yet. Add a thermostat to the room first."
     },
-    "logbook_manual_setpoint": {
-      "message": "set to {setpoint} °C on {thermostat}; new room setpoint"
-    },
     "logbook_learned_demand": {
       "message": "needs about {percent} % of the heat its inputs suggest (learned)"
     },
@@ -802,14 +806,26 @@
     "logbook_holiday_preheat": {
       "message": "holiday ends {until}: heating up to the room setpoints"
     },
-    "logbook_holiday_manual_setpoint": {
-      "message": "set to {setpoint} °C on {thermostat}; applies until the holiday ends, the room setpoint stays"
-    },
     "logbook_holiday_started": {
       "message": "holiday until {until}: rooms {setback} K lower, not below {floor} °C; heating up from {preheat}"
     },
     "logbook_holiday_started_no_end": {
       "message": "holiday without an end date: rooms {setback} K lower, not below {floor} °C, until the central mode is changed"
+    },
+    "logbook_override_set": {
+      "message": "set to {setpoint} °C on {where}; applies until the next change"
+    },
+    "logbook_override_set_until": {
+      "message": "set to {setpoint} °C on {where}; applies until the next change, at the latest {until}"
+    },
+    "logbook_override_ended_change": {
+      "message": "override {setpoint} °C ended: the plan changed"
+    },
+    "logbook_override_ended_by_hand": {
+      "message": "override {setpoint} °C ended by hand"
+    },
+    "logbook_override_back_to_plan": {
+      "message": "override {setpoint} °C ended: set back to the planned value"
     }
   },
   "issues": {

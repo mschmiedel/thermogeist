@@ -25,7 +25,7 @@ class LayerSource(StrEnum):
     FLOOR = "floor"
     OWN_SETPOINT = "own_setpoint"
     MANUAL = "manual"
-    """RUL-055: set at a thermostat during the holiday."""
+    """OVR-003: set by hand, until the next change."""
 
 
 @dataclass(frozen=True, slots=True)

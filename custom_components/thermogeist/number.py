@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: MIT
-"""Editable control settings of the house and window delays of rooms (CTL-014, RUL-014, RUL-052)."""
+"""House control settings, room window delays and base setpoints (CTL-014, RUL-052, OVR-012)."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ThermogeistConfigEntry
+from .const import ROOM_SETPOINT_MAX_C, ROOM_SETPOINT_MIN_C, ROOM_SETPOINT_STEP_C
 from .core.profiles import LIMITS, WINDOW_SETTINGS, ControlSetting
 from .entity import HouseEntity, RoomEntity
 
@@ -42,6 +43,7 @@ async def async_setup_entry(
                 [RoomWindowNumber(entry, room_id, setting) for setting in WINDOW_SETTINGS],
                 config_subentry_id=room_id,
             )
+        async_add_entities([RoomBaseSetpointNumber(entry, room_id)], config_subentry_id=room_id)
 
 
 class ControlSettingNumber(HouseEntity, NumberEntity):
@@ -69,6 +71,27 @@ class ControlSettingNumber(HouseEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.runtime.async_set_override(self._setting, value)
+
+
+class RoomBaseSetpointNumber(RoomEntity, NumberEntity):
+    """OVR-012: what the room aims for without layers; automations write here."""
+
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value = ROOM_SETPOINT_MIN_C
+    _attr_native_max_value = ROOM_SETPOINT_MAX_C
+    _attr_native_step = ROOM_SETPOINT_STEP_C
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+
+    def __init__(self, entry: ThermogeistConfigEntry, room_id: str) -> None:
+        super().__init__(entry, room_id, "base_setpoint")
+
+    @property
+    def native_value(self) -> float:
+        return self.room_state.user_setpoint_c
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.runtime.async_set_room_setpoint(self._room_id, value)
 
 
 class RoomWindowNumber(RoomEntity, NumberEntity):

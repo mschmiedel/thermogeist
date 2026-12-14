@@ -101,7 +101,9 @@ normal room; few exterior walls give them a small share.
 
 | Entity | Meaning |
 |---|---|
-| Climate (named like the room) | Room temperature and the target temperature you set (5–30 °C). Use this in dashboards and with voice assistants. |
+| Climate (named like the room) | Room temperature and what the room aims for right now. Setting it (in a dashboard, by voice) is an override until the next change ([Overrides](#overrides)). |
+| Base setpoint | What the room aims for normally (5–30 °C). Change it here – or in an automation – when you want the room warmer or cooler for good. |
+| End override | Button: back to the plan. Available only while an override is active. |
 | Active reason | Why the room aims for its current target. Every reason has an [FAQ page](faq/README.md). |
 | Target temperature | What the room actually aims for right now – e.g. 7 °C during frost protection. |
 | Heat demand | Watts the room needs right now to hold its target (needs a heat load on the house). |
@@ -201,3 +203,25 @@ The **Heat from devices** sensor shows the factor in use in its `sources` attrib
 chosen factor sensors in `factor_entities`.
 
 Next: [assign thermostats](thermostats.md).
+
+## Overrides
+
+Each room has a **base setpoint**: what it aims for normally. On top of it come rules such as
+the [holiday](holiday.md). The room's climate entity always shows what applies right now.
+
+When you set the climate entity, ask a voice assistant, or turn a thermostat that Thermogeist
+controls by valve, that value is an **override until the next change**: the room aims for
+exactly this value until
+
+- its base setpoint changes, or
+- the plan changes – a holiday starts, heating up before the holiday's end starts, the holiday
+  ends, or a holiday setting changes.
+
+Without such a change the override stays. To end it yourself, press **End override**, or set the
+climate entity back to the planned value. The logbook notes when an override is set and when it
+ends, and why. The climate entity shows `base_setpoint`, `override` and `override_until` (the
+next change known in advance, e.g. the start of heating up). An open window, central *Stop* and
+frost protection still win over an override.
+
+Automations that set a room's temperature for good (for example from the weather) should write
+the **base setpoint**, not the climate entity: otherwise they only set overrides.

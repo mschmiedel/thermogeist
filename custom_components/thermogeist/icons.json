@@ -41,6 +41,9 @@
       },
       "holiday_preheat": {
         "default": "mdi:clock-start"
+      },
+      "base_setpoint": {
+        "default": "mdi:home-thermometer"
       }
     },
     "button": {
@@ -58,6 +61,9 @@
       },
       "clear_holiday_end": {
         "default": "mdi:calendar-remove-outline"
+      },
+      "end_override": {
+        "default": "mdi:hand-back-left-off-outline"
       }
     },
     "sensor": {

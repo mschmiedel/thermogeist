@@ -32,7 +32,7 @@ from .const import DOMAIN
 from .core.actuation import should_write
 from .core.actuator import DeviceProfile, Kind, Role, Source, Thermostat
 from .core.controller import ControllerResult, Limit
-from .core.decisions import ReasonCode, is_closed_for_window
+from .core.decisions import OverrideSource, ReasonCode, is_closed_for_window
 from .core.setpoint import (
     CLOSED_SETPOINT_C,
     device_setpoint_c,
@@ -574,22 +574,10 @@ class ControlManager:
         if self._ignore_for_window(thermostat, control):
             return
         control.last_setpoint_c = value
-        room_setpoint = round_setpoint(value)
-        room_name = self._rooms[thermostat.room_id].room.name
-        if self._runtime.holiday_away():
-            # RUL-055: the display showed the holiday target; the room setpoint stays.
-            await self.async_logbook(
-                room_name,
-                "logbook_holiday_manual_setpoint",
-                thermostat=thermostat.name,
-                setpoint=room_setpoint,
-            )
-            await self._runtime.async_set_holiday_manual(thermostat.room_id, room_setpoint)
-            return
-        await self.async_logbook(
-            room_name, "logbook_manual_setpoint", thermostat=thermostat.name, setpoint=room_setpoint
+        # OVR-001, OVR-003: a turned knob is an override until the next change.
+        await self._runtime.async_set_manual_override(
+            thermostat.room_id, round_setpoint(value), OverrideSource.DEVICE, thermostat.name
         )
-        await self._runtime.async_set_room_setpoint(thermostat.room_id, room_setpoint)
 
     def _ignore_for_window(self, thermostat: Thermostat, control: ThermostatControl) -> bool:
         """OVR-005: around an open window a changed device setpoint is not a person's wish.

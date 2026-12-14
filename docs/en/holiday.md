@@ -40,11 +40,12 @@ The floor keeps cool rooms dry: below about 15 °C, cold outer walls get damp an
 Frost protection (7 °C) only protects against frost.
 
 An open window still closes the valve. Your thermostats show the holiday target on their
-display. The room's climate entity in Home Assistant keeps showing the setpoint you set –
-the one that applies again after the holiday. Its attributes `effective_target` and
-`active_reason` show what applies right now, and `target_explained` shows how it came about,
+display, and the room's climate entity in Home Assistant shows it too. Its attribute
+`base_setpoint` shows the base setpoint that applies again after the holiday, `active_reason`
+why the target is what it is, and `target_explained` how it came about,
 e.g. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`: each step names its
-source (`holiday`, `floor`, `own_setpoint`, `manual`) and the result after it.
+source (`holiday`, `floor`, `own_setpoint`, `manual` = [override](rooms.md#overrides)) and the
+result after it.
 
 ## Coming back
 
@@ -88,13 +89,13 @@ down; if rooms fall below their holiday target, go less far.
 
 ## Turning a thermostat during the holiday
 
-Someone looks after the house or you come back early and turn a thermostat? Its display shows
-the holiday target, so what you turn to is the room's target **until the holiday ends**: turn
-it to 19 °C and the room heats to 19 °C, turn it to 10 °C and it stays at 10 °C. The room
-setpoint does not change and applies again when heating up starts. The logbook notes it.
+Someone looks after the house or you come back early and turn a thermostat – or set the room in
+Home Assistant? Display and climate entity both show the holiday target, and what you set is an
+[override](rooms.md#overrides): turn to 19 °C and the room heats to 19 °C, turn to 10 °C and it
+stays at 10 °C. The base setpoint does not change. The override ends when heating up starts;
+from then on the base setpoint applies again. The logbook notes both.
 
-A change in Home Assistant (the room's climate entity) changes the room setpoint itself, which
-applies after the holiday.
+To change what applies **after** the holiday, change the room's **base setpoint**.
 
 ## Settings
 

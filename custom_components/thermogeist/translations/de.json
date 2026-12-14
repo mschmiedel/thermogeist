@@ -268,7 +268,8 @@
           "startup_hold": "Wartet nach Neustart",
           "device_overrides_valve": "Thermostat regelt selbst",
           "holiday": "Urlaub",
-          "holiday_preheat": "Aufheizen vor Urlaubsende"
+          "holiday_preheat": "Aufheizen vor Urlaubsende",
+          "manual_override": "Von Hand eingestellt"
         }
       },
       "target_setpoint": {
@@ -385,6 +386,9 @@
       },
       "holiday_preheat": {
         "name": "Urlaub: Vorlaufzeit Aufheizen"
+      },
+      "base_setpoint": {
+        "name": "Grundwert"
       }
     },
     "button": {
@@ -402,6 +406,9 @@
       },
       "clear_holiday_end": {
         "name": "Urlaub: kein Enddatum"
+      },
+      "end_override": {
+        "name": "Übersteuerung beenden"
       }
     },
     "switch": {
@@ -754,9 +761,6 @@
     "no_thermostat": {
       "message": "Dieser Raum hat noch kein Thermostat. Füge dem Raum zuerst ein Thermostat hinzu."
     },
-    "logbook_manual_setpoint": {
-      "message": "an {thermostat} auf {setpoint} °C gestellt; neuer Raum-Sollwert"
-    },
     "logbook_learned_demand": {
       "message": "braucht etwa {percent} % der Wärme, die seine Angaben erwarten lassen (gelernt)"
     },
@@ -802,14 +806,26 @@
     "logbook_holiday_preheat": {
       "message": "Urlaub endet {until}: Räume heizen auf ihren Sollwert auf"
     },
-    "logbook_holiday_manual_setpoint": {
-      "message": "an {thermostat} auf {setpoint} °C gestellt; gilt bis Urlaubsende, der Raum-Sollwert bleibt"
-    },
     "logbook_holiday_started": {
       "message": "Urlaub bis {until}: Räume {setback} K tiefer, nicht unter {floor} °C; Aufheizen ab {preheat}"
     },
     "logbook_holiday_started_no_end": {
       "message": "Urlaub ohne Enddatum: Räume {setback} K tiefer, nicht unter {floor} °C, bis der Zentralmodus geändert wird"
+    },
+    "logbook_override_set": {
+      "message": "an {where} auf {setpoint} °C gestellt; gilt bis zur nächsten Änderung"
+    },
+    "logbook_override_set_until": {
+      "message": "an {where} auf {setpoint} °C gestellt; gilt bis zur nächsten Änderung, spätestens {until}"
+    },
+    "logbook_override_ended_change": {
+      "message": "Übersteuerung {setpoint} °C beendet: der Plan hat sich geändert"
+    },
+    "logbook_override_ended_by_hand": {
+      "message": "Übersteuerung {setpoint} °C von Hand beendet"
+    },
+    "logbook_override_back_to_plan": {
+      "message": "Übersteuerung {setpoint} °C beendet: auf den Planwert zurückgestellt"
     }
   },
   "issues": {

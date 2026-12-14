@@ -34,6 +34,7 @@ class ReasonCode(StrEnum):
     WINDOW_OPEN = "window_open"
     HOLIDAY = "holiday"
     HOLIDAY_PREHEAT = "holiday_preheat"
+    MANUAL_OVERRIDE = "manual_override"
     STARTUP_HOLD = "startup_hold"
     DEVICE_OVERRIDES_VALVE = "device_overrides_valve"
 
@@ -46,10 +47,14 @@ CATALOGUE: dict[ReasonCode, Severity] = {
     ReasonCode.WINDOW_OPEN: Severity.NOTICE,
     ReasonCode.HOLIDAY: Severity.NOTICE,
     ReasonCode.HOLIDAY_PREHEAT: Severity.INFO,
+    ReasonCode.MANUAL_OVERRIDE: Severity.INFO,
     ReasonCode.STARTUP_HOLD: Severity.INFO,
     # Thermostat-level: reported in the logbook and as a repair issue, not as a room reason.
     ReasonCode.DEVICE_OVERRIDES_VALVE: Severity.SAFETY,
 }
+
+# LRN-030, DIA-015: the room holds a target someone chose; good hours for learning and checks.
+HOLDING_A_TARGET = frozenset({ReasonCode.SETPOINT, ReasonCode.MANUAL_OVERRIDE})
 
 # RUL-013: an unavailable room sensor is not trusted after this long; a short gap (radio or
 # Zigbee2MQTT restart) does not count. A dead battery or lost radio shows up as unavailable.
@@ -96,8 +101,8 @@ class RoomInputs:
     """RUL-015: hysteresis state of the frost guard from the previous decision."""
     holiday: Holiday | None = None
     """RUL-050: the holiday settings; only used while the central mode is ``holiday``."""
-    holiday_manual_c: float | None = None
-    """RUL-055: target set at the thermostat during the holiday, for this room."""
+    override: Override | None = None
+    """OVR-003: a value set by hand, until the next change."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,82 +115,119 @@ class Decision:
     timestamp: datetime
     params: dict[str, float | str] = field(default_factory=dict)
     chain: TargetChain | None = None
-    """RUL-061: how the target came about; None when a rule replaced it (window, stop …)."""
+    """RUL-061: how the planned target came about (also while a rule replaces it)."""
 
     @property
     def severity(self) -> Severity:
         return CATALOGUE[self.code]
 
 
+class OverrideSource(StrEnum):
+    """Where an override came from (OVR-011)."""
+
+    DEVICE = "device"
+    HA = "ha"
+
+
+@dataclass(frozen=True, slots=True)
+class Override:
+    """OVR-003: a value set by hand, until the next change."""
+
+    value_c: float
+    source: OverrideSource
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """What the room aims for from its base and layers, before overrides and rules."""
+
+    code: ReasonCode
+    base_c: float
+    layers: tuple[Layer, ...]
+    params: dict[str, float | str]
+    next_change: datetime | None
+    """The next change known in advance (start of heating up, end of holiday)."""
+
+    @property
+    def chain(self) -> TargetChain:
+        return apply_layers(self.base_c, self.layers)
+
+    @property
+    def signature(self) -> str:
+        """OVR-003: an override ends as soon as this differs from when it was set."""
+        layers = ";".join(f"{x.source.value}:{x.kind.value}:{x.value:g}" for x in self.layers)
+        return f"{self.code.value}|{self.base_c:g}|{layers}"
+
+
+def room_plan(inputs: RoomInputs, now: datetime) -> Plan:
+    """RUL-060: base plus layers; the holiday is the only layer so far."""
+    base = inputs.user_setpoint_c
+    holiday = inputs.holiday
+    if inputs.central_mode is CentralMode.HOLIDAY and holiday is not None:
+        phase = holiday.phase(now)
+        params: dict[str, float | str] = {}
+        if holiday.until is not None:
+            params["until"] = holiday.until.isoformat()
+        if phase is HolidayPhase.PREHEAT:
+            params["setpoint"] = base
+            return Plan(ReasonCode.HOLIDAY_PREHEAT, base, (), params, holiday.until)
+        if phase is HolidayPhase.AWAY:
+            params["setback_k"] = holiday.setback_k
+            params["floor_c"] = holiday.floor_c
+            layers = holiday_layers(base, holiday.setback_k, holiday.floor_c)
+            return Plan(ReasonCode.HOLIDAY, base, layers, params, holiday.preheat_from())
+        # RUL-054: over; the house goes back to auto, until then the setpoint applies.
+    return Plan(ReasonCode.SETPOINT, base, (), {"setpoint": base}, None)
+
+
 def decide_room(inputs: RoomInputs, clock: TimeProvider) -> Decision:
-    """Apply the fixed precedence (RUL-030): safety, central mode, window, holiday, setpoint."""
+    """Apply the fixed precedence (RUL-030): safety, central mode, window, override, plan."""
     now = clock.now()
+    plan = room_plan(inputs, now)
+    chain = plan.chain
+    override = inputs.override
+    if override is not None:
+        chain = apply_layers(
+            plan.base_c,
+            (*plan.layers, Layer(LayerSource.MANUAL, LayerKind.SET, override.value_c)),
+        )
     if (params := sensor_failure(inputs, now)) is not None:
-        return Decision(ReasonCode.SAFETY_SENSOR_STALE, inputs.user_setpoint_c, now, params)
+        return Decision(ReasonCode.SAFETY_SENSOR_STALE, chain.target_c, now, params, chain)
     if inputs.central_mode is CentralMode.STOP:
-        return Decision(ReasonCode.CENTRAL_STOP, None, now)
+        return Decision(ReasonCode.CENTRAL_STOP, None, now, chain=chain)
     if inputs.central_mode is CentralMode.FROST_PROTECTION:
         return Decision(
             ReasonCode.FROST_PROTECTION,
             FROST_PROTECTION_SETPOINT_C,
             now,
             {"setpoint": FROST_PROTECTION_SETPOINT_C},
+            chain,
         )
     if window_active(inputs, now):
-        params: dict[str, float | str] = {}
+        params = {}
         if inputs.window_open_since is not None:
             params["open_minutes"] = round((now - inputs.window_open_since).total_seconds() / 60)
         if frost_guard_active(inputs):
             params["frost_guard"] = "on"
-        return Decision(ReasonCode.WINDOW_OPEN, FROST_PROTECTION_SETPOINT_C, now, params)
-    if (holiday := holiday_decision(inputs, now)) is not None:
-        return holiday
-    if inputs.startup_hold:
-        chain = apply_layers(inputs.user_setpoint_c, ())
+        return Decision(ReasonCode.WINDOW_OPEN, FROST_PROTECTION_SETPOINT_C, now, params, chain)
+    if override is not None:
+        params = {"value": override.value_c, "source": override.source.value}
+        if plan.next_change is not None:
+            params["until"] = plan.next_change.isoformat()
+        return Decision(ReasonCode.MANUAL_OVERRIDE, chain.target_c, now, params, chain)
+    if inputs.startup_hold and plan.code is ReasonCode.SETPOINT:
         return Decision(ReasonCode.STARTUP_HOLD, chain.target_c, now, chain=chain)
-    return Decision(
-        ReasonCode.SETPOINT,
-        inputs.user_setpoint_c,
-        now,
-        {"setpoint": inputs.user_setpoint_c},
-        apply_layers(inputs.user_setpoint_c, ()),
-    )
+    return Decision(plan.code, chain.target_c, now, dict(plan.params), chain)
 
 
 def chain_attributes(decision: Decision | None) -> dict[str, Any]:
-    """RUL-061: the target chain for entity attributes; empty when a rule replaced the target."""
+    """RUL-061: the target chain for entity attributes."""
     if decision is None or decision.chain is None:
         return {"target_explained": None, "target_chain": None}
     return {
         "target_explained": decision.chain.explained(),
         "target_chain": decision.chain.as_data(),
     }
-
-
-def holiday_decision(inputs: RoomInputs, now: datetime) -> Decision | None:
-    """RUL-051 to RUL-055: the holiday target, or the room setpoint while heating up."""
-    holiday = inputs.holiday
-    if inputs.central_mode is not CentralMode.HOLIDAY or holiday is None:
-        return None
-    phase = holiday.phase(now)
-    if phase is HolidayPhase.OVER:
-        return None  # RUL-054: the house goes back to auto; until then the setpoint applies
-    params: dict[str, float | str] = {}
-    if holiday.until is not None:
-        params["until"] = holiday.until.isoformat()
-    base = inputs.user_setpoint_c
-    if phase is HolidayPhase.PREHEAT:
-        params["setpoint"] = base
-        chain = apply_layers(base, ())
-        return Decision(ReasonCode.HOLIDAY_PREHEAT, chain.target_c, now, params, chain)
-    params["setback_k"] = holiday.setback_k
-    params["floor_c"] = holiday.floor_c
-    layers: tuple[Layer, ...] = holiday_layers(base, holiday.setback_k, holiday.floor_c)
-    if inputs.holiday_manual_c is not None:
-        params["manual"] = inputs.holiday_manual_c
-        layers += (Layer(LayerSource.MANUAL, LayerKind.SET, inputs.holiday_manual_c),)
-    chain = apply_layers(base, layers)
-    return Decision(ReasonCode.HOLIDAY, chain.target_c, now, params, chain)
 
 
 def sensor_failure(inputs: RoomInputs, now: datetime) -> dict[str, float | str] | None:
