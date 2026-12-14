@@ -8,10 +8,12 @@ Active reason: **Holiday**
 
 ## What it means
 
-The central mode of the house is set to *Holiday*. The room aims for its setpoint minus the
-holiday setback (attribute `setback_k`), but not below the holiday floor (`floor_c`). `until`
-shows when the holiday ends. If someone turned a thermostat of the room during the holiday,
-`manual` shows the value: it applies until the holiday ends ([details](../holiday.md)).
+The central mode of the house is set to *Holiday*. With holiday type *Lower by* (`kind` shift)
+the room aims for its base setpoint minus the holiday setback (`setback_k`); with *Set to*
+(`kind` set) for the holiday temperature (`target_c`). Never below the holiday floor
+(`floor_c`), never above its own base setpoint. `until` shows when the holiday ends. A house
+temperature correction does not act now; `correction_ignored_k` shows it ([details](../holiday.md)).
+If someone turns a thermostat, the reason becomes *Set by hand* ([FAQ](manual_override.md)).
 
 ## What to check
 

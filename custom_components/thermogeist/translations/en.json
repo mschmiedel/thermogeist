@@ -234,6 +234,13 @@
           "frost_protection": "Frost protection",
           "holiday": "Holiday"
         }
+      },
+      "holiday_kind": {
+        "name": "Holiday type",
+        "state": {
+          "shift": "Lower by",
+          "set": "Set to"
+        }
       }
     },
     "sensor": {
@@ -389,6 +396,12 @@
       },
       "base_setpoint": {
         "name": "Base setpoint"
+      },
+      "temperature_correction": {
+        "name": "Temperature correction"
+      },
+      "holiday_target": {
+        "name": "Holiday temperature"
       }
     },
     "button": {
@@ -826,6 +839,12 @@
     },
     "logbook_override_back_to_plan": {
       "message": "override {setpoint} °C ended: set back to the planned value"
+    },
+    "logbook_holiday_started_set": {
+      "message": "holiday until {until}: all rooms {target} °C (never above their own setpoint), not below {floor} °C; heating up from {preheat}"
+    },
+    "logbook_holiday_started_set_no_end": {
+      "message": "holiday without an end date: all rooms {target} °C (never above their own setpoint), not below {floor} °C, until the central mode is changed"
     }
   },
   "issues": {

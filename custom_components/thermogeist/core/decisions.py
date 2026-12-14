@@ -12,9 +12,16 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from .holiday import Holiday, HolidayPhase, holiday_layers
+from .holiday import Holiday, HolidayKind, HolidayPhase, holiday_layers
 from .house import FROST_PROTECTION_SETPOINT_C, CentralMode
-from .target import Layer, LayerKind, LayerSource, TargetChain, apply_layers
+from .target import (
+    Layer,
+    LayerKind,
+    LayerSource,
+    TargetChain,
+    apply_layers,
+    correction_layers,
+)
 from .time_provider import TimeProvider
 
 
@@ -103,6 +110,8 @@ class RoomInputs:
     """RUL-050: the holiday settings; only used while the central mode is ``holiday``."""
     override: Override | None = None
     """OVR-003: a value set by hand, until the next change."""
+    correction_k: float = 0.0
+    """RUL-062: the house correction."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,8 +169,9 @@ class Plan:
 
 
 def room_plan(inputs: RoomInputs, now: datetime) -> Plan:
-    """RUL-060: base plus layers; the holiday is the only layer so far."""
+    """RUL-060, RUL-062: base plus the house correction, or the holiday layers instead."""
     base = inputs.user_setpoint_c
+    correction = inputs.correction_k
     holiday = inputs.holiday
     if inputs.central_mode is CentralMode.HOLIDAY and holiday is not None:
         phase = holiday.phase(now)
@@ -170,14 +180,24 @@ def room_plan(inputs: RoomInputs, now: datetime) -> Plan:
             params["until"] = holiday.until.isoformat()
         if phase is HolidayPhase.PREHEAT:
             params["setpoint"] = base
-            return Plan(ReasonCode.HOLIDAY_PREHEAT, base, (), params, holiday.until)
+            layers = correction_layers(base, correction)
+            return Plan(ReasonCode.HOLIDAY_PREHEAT, base, layers, params, holiday.until)
         if phase is HolidayPhase.AWAY:
-            params["setback_k"] = holiday.setback_k
+            params["kind"] = holiday.kind.value
+            if holiday.kind is HolidayKind.SET:
+                params["target_c"] = holiday.target_c
+            else:
+                params["setback_k"] = holiday.setback_k
             params["floor_c"] = holiday.floor_c
-            layers = holiday_layers(base, holiday.setback_k, holiday.floor_c)
+            if correction != 0:
+                params["correction_ignored_k"] = correction  # RUL-062
+            layers = holiday_layers(base, holiday)
             return Plan(ReasonCode.HOLIDAY, base, layers, params, holiday.preheat_from())
         # RUL-054: over; the house goes back to auto, until then the setpoint applies.
-    return Plan(ReasonCode.SETPOINT, base, (), {"setpoint": base}, None)
+    params = {"setpoint": base}
+    if correction != 0:
+        params["correction_k"] = correction
+    return Plan(ReasonCode.SETPOINT, base, correction_layers(base, correction), params, None)
 
 
 def decide_room(inputs: RoomInputs, clock: TimeProvider) -> Decision:

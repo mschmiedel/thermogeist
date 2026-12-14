@@ -10,7 +10,7 @@ Central mode holiday without an end, holiday setback 4 K, holiday floor 15 °C.
 1. Decide for rooms with setpoints 22, 21, 17 and 12 °C.
 
 ## Expected result
-- Targets 18, 17, 15 and 12 °C, reason `holiday` with `setback_k` 4 and `floor_c` 15.
+- Targets 18, 17, 15 and 12 °C, reason `holiday` with `kind` shift, `setback_k` 4 and `floor_c` 15.
 - No `until` parameter, because the holiday has no end.
 
 ## Why it matters

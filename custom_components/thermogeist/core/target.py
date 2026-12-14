@@ -26,6 +26,29 @@ class LayerSource(StrEnum):
     OWN_SETPOINT = "own_setpoint"
     MANUAL = "manual"
     """OVR-003: set by hand, until the next change."""
+    CORRECTION = "correction"
+    """RUL-062: the house correction, e.g. from a weather automation."""
+    LIMITS = "limits"
+    """RUL-062: the room setpoint range."""
+
+
+# RUL-062: the result stays within the range of the base setpoint (OVR-012).
+TARGET_MIN_C = 5.0
+TARGET_MAX_C = 30.0
+CORRECTION_MAX_K = 5.0
+
+
+def correction_layers(base_c: float, correction_k: float) -> tuple[Layer, ...]:
+    """RUL-062: shift by the house correction; a limit only if the result leaves the range."""
+    if correction_k == 0:
+        return ()
+    layers = [Layer(LayerSource.CORRECTION, LayerKind.SHIFT, correction_k)]
+    shifted = base_c + correction_k
+    if shifted < TARGET_MIN_C:
+        layers.append(Layer(LayerSource.LIMITS, LayerKind.MIN, TARGET_MIN_C))
+    elif shifted > TARGET_MAX_C:
+        layers.append(Layer(LayerSource.LIMITS, LayerKind.MAX, TARGET_MAX_C))
+    return tuple(layers)
 
 
 @dataclass(frozen=True, slots=True)

@@ -11,7 +11,7 @@ Aktueller Grund: **Von Hand eingestellt**
 Jemand hat die Temperatur dieses Raums von Hand eingestellt: an der Klima-Entität des Raums,
 per Sprache (`source` `ha`) oder am Thermostat gedreht (`source` `device`). Der Raum zielt
 genau auf diesen Wert (`value`), bis zur nächsten Änderung: bis sich sein Grundwert oder der
-Plan ändert, zum Beispiel wenn ein Urlaub beginnt oder das Aufheizen vor seinem Ende. Ist dieser
+Plan ändert, zum Beispiel wenn sich die Temperatur-Korrektur des Hauses ändert, ein Urlaub beginnt oder das Aufheizen vor seinem Ende. Ist dieser
 Zeitpunkt vorher bekannt, steht er in `until` ([Details](../rooms.md#übersteuerungen)).
 
 ## Was du prüfen kannst

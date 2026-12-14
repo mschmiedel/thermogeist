@@ -47,7 +47,7 @@ def test_holiday_target_per_room() -> None:
     for setpoint in (22.0, 21.0, 17.0, 12.0):
         decision = decide_room(inputs(clock, setpoint), clock)
         assert decision.code is ReasonCode.HOLIDAY
-        assert decision.params == {"setback_k": 4.0, "floor_c": 15.0}
+        assert decision.params == {"kind": "shift", "setback_k": 4.0, "floor_c": 15.0}
         assert decision.chain is not None
         assert decision.chain.target_c == decision.target_setpoint_c
         targets[setpoint] = decision.target_setpoint_c

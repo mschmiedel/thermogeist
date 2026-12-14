@@ -213,7 +213,7 @@ Thermostat, das Thermogeist über das Ventil regelt, ist dieser Wert eine **Übe
 nächsten Änderung**: Der Raum zielt genau auf diesen Wert, bis
 
 - sein Grundwert sich ändert, oder
-- der Plan sich ändert – ein Urlaub beginnt, das Aufheizen vor Urlaubsende beginnt, der Urlaub
+- der Plan sich ändert – die Temperatur-Korrektur des Hauses ändert sich, ein Urlaub beginnt, das Aufheizen vor Urlaubsende beginnt, der Urlaub
   endet oder eine Urlaubseinstellung sich ändert.
 
 Ohne solche Änderung bleibt die Übersteuerung. Selbst beenden kannst du sie mit **Übersteuerung
@@ -223,6 +223,34 @@ wann eine Übersteuerung gesetzt wird und wann und warum sie endet. Die Klima-En
 den Beginn des Aufheizens). Ein offenes Fenster, Zentralmodus *Aus* und Frostschutz gehen einer
 Übersteuerung weiterhin vor.
 
-Automationen, die die Temperatur eines Raums dauerhaft setzen (zum Beispiel nach dem Wetter),
-sollten den **Grundwert** schreiben, nicht die Klima-Entität: Sonst setzen sie nur
-Übersteuerungen.
+Automationen, die die Temperatur eines Raums dauerhaft setzen, sollten den **Grundwert**
+schreiben, nicht die Klima-Entität: Sonst setzen sie nur Übersteuerungen. Um alle Räume auf
+einmal zu verschieben, zum Beispiel nach dem Wetter, nimm die
+[Temperatur-Korrektur](#alle-räume-auf-einmal-korrigieren).
+
+## Alle Räume auf einmal korrigieren
+
+Das Haus hat eine **Temperatur-Korrektur** (−5 bis +5 K, Vorgabe 0). Sie verschiebt jeden Raum,
+und die Räume behalten ihre Unterschiede: Mit −1 K zielt ein Raum mit Grundwert 21 °C auf 20 °C,
+einer mit 18 °C auf 17 °C. Die Kette zeigt es, z. B. `21 → correction -1 K = 20`. Gedacht ist sie
+für Automationen, zum Beispiel nach dem Wetter:
+
+```yaml
+automation:
+  - alias: Heizkorrektur nach Wetter
+    triggers:
+      - trigger: state
+        entity_id: sensor.aussentemperatur
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.haus_temperatur_korrektur
+        data:
+          value: >
+            {% set t = states('sensor.aussentemperatur') | float(5) %}
+            {{ -1 if t < -5 else (1 if t > 10 else 0) }}
+```
+
+Jede Änderung des Werts beendet laufende Übersteuerungen (siehe oben). Lass die Automation also
+nur schreiben, wenn sich der Wert wirklich ändert – ein paar Stufen wie oben, nicht jede Minute
+einen neuen Wert. Solange das Urlaubsziel gilt, wirkt die Korrektur nicht ([Urlaub](holiday.md)).

@@ -26,8 +26,8 @@ cleared. **Holiday: no end date** clears it at any time.
 
 ## What the rooms do
 
-Each room aims for its setpoint minus the **holiday setback** (4 K), but not below the
-**holiday floor** (15 °C), and never above its own setpoint:
+Each room aims for its base setpoint minus the **holiday setback** (4 K), but not below the
+**holiday floor** (15 °C), and never above its own base setpoint:
 
 | Room | Setpoint | During the holiday |
 |---|---|---|
@@ -35,6 +35,14 @@ Each room aims for its setpoint minus the **holiday setback** (4 K), but not bel
 | Living room | 21 °C | 17 °C |
 | Bedroom | 17 °C | 15 °C (floor) |
 | Store room | 12 °C | 12 °C (its own setpoint) |
+
+Prefer the same temperature everywhere? Set **Holiday type** to *Set to*: every room then aims
+for the **holiday temperature** (16 °C), again not below the floor and never above its own base
+setpoint – a store room at 12 °C stays at 12 °C.
+
+The [temperature correction](rooms.md#correcting-all-rooms-at-once) of the house (e.g. from your
+weather automation) does not act while the holiday target applies: the holiday alone decides. It
+acts again from the start of heating up.
 
 The floor keeps cool rooms dry: below about 15 °C, cold outer walls get damp and mould can grow.
 Frost protection (7 °C) only protects against frost.
@@ -103,7 +111,9 @@ All on the house device under *Configuration*, like the other control settings:
 
 | Setting | Default | Range |
 |---|---|---|
+| Holiday type | *Lower by* | *Lower by* (the setback) or *Set to* (the holiday temperature) |
 | Holiday setback | 4 K | 0–8 K |
+| Holiday temperature | 16 °C | 7–20 °C |
 | Holiday floor | 15 °C | 7–20 °C |
 | Holiday heat-up time | heat pump 24 h, boiler 8 h, electric 4 h | 0–72 h |
 

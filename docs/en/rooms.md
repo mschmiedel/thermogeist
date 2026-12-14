@@ -214,7 +214,7 @@ controls by valve, that value is an **override until the next change**: the room
 exactly this value until
 
 - its base setpoint changes, or
-- the plan changes – a holiday starts, heating up before the holiday's end starts, the holiday
+- the plan changes – the house temperature correction changes, a holiday starts, heating up before the holiday's end starts, the holiday
   ends, or a holiday setting changes.
 
 Without such a change the override stays. To end it yourself, press **End override**, or set the
@@ -223,5 +223,33 @@ ends, and why. The climate entity shows `base_setpoint`, `override` and `overrid
 next change known in advance, e.g. the start of heating up). An open window, central *Stop* and
 frost protection still win over an override.
 
-Automations that set a room's temperature for good (for example from the weather) should write
-the **base setpoint**, not the climate entity: otherwise they only set overrides.
+Automations that set a room's temperature for good should write the **base setpoint**, not the
+climate entity: otherwise they only set overrides. To shift all rooms at once, for example from
+the weather, use the [temperature correction](#correcting-all-rooms-at-once).
+
+## Correcting all rooms at once
+
+The house has a **Temperature correction** (−5 to +5 K, default 0). It shifts every room, and
+rooms keep their differences: with −1 K a room with base setpoint 21 °C aims for 20 °C, one with
+18 °C for 17 °C. The chain shows it, e.g. `21 → correction -1 K = 20`. It is meant for
+automations, for example from the weather:
+
+```yaml
+automation:
+  - alias: Heating correction from the weather
+    triggers:
+      - trigger: state
+        entity_id: sensor.outdoor_temperature
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.home_temperature_correction
+        data:
+          value: >
+            {% set t = states('sensor.outdoor_temperature') | float(5) %}
+            {{ -1 if t < -5 else (1 if t > 10 else 0) }}
+```
+
+Each change of the value ends running overrides (see above), so let the automation write only
+when the value really changes – a few steps like above, not a value every minute. While the
+holiday target applies the correction does not act ([Holiday](holiday.md)).

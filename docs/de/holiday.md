@@ -26,8 +26,8 @@ es ignoriert und gelöscht. **Urlaub: kein Enddatum** löscht es jederzeit.
 
 ## Was die Räume tun
 
-Jeder Raum zielt auf seinen Sollwert minus die **Urlaubsabsenkung** (4 K), aber nicht unter die
-**Untergrenze** (15 °C) und nie über seinen eigenen Sollwert:
+Jeder Raum zielt auf seinen Grundwert minus die **Urlaubsabsenkung** (4 K), aber nicht unter die
+**Untergrenze** (15 °C) und nie über seinen eigenen Grundwert:
 
 | Raum | Sollwert | Im Urlaub |
 |---|---|---|
@@ -35,6 +35,14 @@ Jeder Raum zielt auf seinen Sollwert minus die **Urlaubsabsenkung** (4 K), aber 
 | Wohnzimmer | 21 °C | 17 °C |
 | Schlafzimmer | 17 °C | 15 °C (Untergrenze) |
 | Abstellraum | 12 °C | 12 °C (eigener Sollwert) |
+
+Lieber überall dieselbe Temperatur? Stell **Urlaub: Art** auf *Setzen auf*: Dann zielt jeder
+Raum auf die **Urlaubstemperatur** (16 °C), wieder nicht unter die Untergrenze und nie über seinen
+eigenen Grundwert – eine Abstellkammer mit 12 °C bleibt bei 12 °C.
+
+Die [Temperatur-Korrektur](rooms.md#alle-räume-auf-einmal-korrigieren) des Hauses (z. B. aus
+deiner Wetter-Automation) wirkt nicht, solange das Urlaubsziel gilt: Dann entscheidet allein der
+Urlaub. Ab Beginn des Aufheizens wirkt sie wieder.
 
 Die Untergrenze hält kühle Räume trocken: Unter etwa 15 °C werden kalte Außenwände feucht, und
 Schimmel kann wachsen. Der Frostschutz (7 °C) schützt nur vor Frost.
@@ -104,7 +112,9 @@ Alle beim Haus-Gerät unter *Konfiguration*, wie die anderen Regelwerte:
 
 | Einstellung | Vorgabe | Bereich |
 |---|---|---|
+| Urlaub: Art | *Absenken um* | *Absenken um* (die Absenkung) oder *Setzen auf* (die Urlaubstemperatur) |
 | Urlaubsabsenkung | 4 K | 0–8 K |
+| Urlaub: Temperatur | 16 °C | 7–20 °C |
 | Urlaub: Untergrenze | 15 °C | 7–20 °C |
 | Urlaub: Vorlaufzeit Aufheizen | Wärmepumpe 24 h, Kessel 8 h, Elektro 4 h | 0–72 h |
 

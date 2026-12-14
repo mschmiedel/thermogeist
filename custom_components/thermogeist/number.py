@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import ThermogeistConfigEntry
 from .const import ROOM_SETPOINT_MAX_C, ROOM_SETPOINT_MIN_C, ROOM_SETPOINT_STEP_C
 from .core.profiles import LIMITS, WINDOW_SETTINGS, ControlSetting
+from .core.target import CORRECTION_MAX_K
 from .entity import HouseEntity, RoomEntity
 
 KELVIN_DIFFERENCE = "K"
@@ -26,6 +27,7 @@ UNITS: dict[ControlSetting, str] = {
     ControlSetting.WINDOW_RESUME_AFTER: UnitOfTime.SECONDS,
     ControlSetting.VALVE_FLOW_AT_20: PERCENTAGE,
     ControlSetting.HOLIDAY_SETBACK: KELVIN_DIFFERENCE,
+    ControlSetting.HOLIDAY_TARGET: UnitOfTemperature.CELSIUS,
     ControlSetting.HOLIDAY_FLOOR: UnitOfTemperature.CELSIUS,
     ControlSetting.HOLIDAY_PREHEAT: UnitOfTime.HOURS,
 }
@@ -37,6 +39,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     async_add_entities(ControlSettingNumber(entry, setting) for setting in ControlSetting)
+    async_add_entities([HouseCorrectionNumber(entry)])
     for room_id, state in entry.runtime_data.rooms.items():
         if state.room.window_entities:
             async_add_entities(
@@ -71,6 +74,26 @@ class ControlSettingNumber(HouseEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.runtime.async_set_override(self._setting, value)
+
+
+class HouseCorrectionNumber(HouseEntity, NumberEntity):
+    """RUL-062: shifts every room; meant for automations (e.g. from the weather)."""
+
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value = -CORRECTION_MAX_K
+    _attr_native_max_value = CORRECTION_MAX_K
+    _attr_native_step = 0.5
+    _attr_native_unit_of_measurement = UnitOfTemperature.KELVIN
+
+    def __init__(self, entry: ThermogeistConfigEntry) -> None:
+        super().__init__(entry, "temperature_correction")
+
+    @property
+    def native_value(self) -> float:
+        return self.runtime.correction_k
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.runtime.async_set_correction(value)
 
 
 class RoomBaseSetpointNumber(RoomEntity, NumberEntity):

@@ -11,7 +11,7 @@ Active reason: **Set by hand**
 Someone set this room's temperature by hand: on the room's climate entity, by voice (`source`
 `ha`), or by turning a thermostat (`source` `device`). The room aims for exactly this value
 (`value`) until the next change: until its base setpoint changes or the plan changes, for
-example when a holiday starts or heating up before its end begins. If that time is known in
+example when the house temperature correction changes, a holiday starts or heating up before its end begins. If that time is known in
 advance, it is shown as `until` ([details](../rooms.md#overrides)).
 
 ## What to check

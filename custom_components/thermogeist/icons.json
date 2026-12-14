@@ -9,6 +9,9 @@
           "frost_protection": "mdi:snowflake-thermometer",
           "holiday": "mdi:bag-suitcase-outline"
         }
+      },
+      "holiday_kind": {
+        "default": "mdi:tune-variant"
       }
     },
     "number": {
@@ -44,6 +47,12 @@
       },
       "base_setpoint": {
         "default": "mdi:home-thermometer"
+      },
+      "temperature_correction": {
+        "default": "mdi:thermometer-plus"
+      },
+      "holiday_target": {
+        "default": "mdi:thermometer-low"
       }
     },
     "button": {

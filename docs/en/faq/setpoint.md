@@ -8,7 +8,8 @@ Active reason: **Holding the setpoint**
 
 ## What it means
 
-Everything is normal. The room aims for the temperature you set on its climate entity.
+Everything is normal. The room aims for its base setpoint (attribute `setpoint`), shifted by the
+house temperature correction if it is not 0 (`correction_k`, [details](../rooms.md#correcting-all-rooms-at-once)).
 
 ## What to check
 
@@ -16,4 +17,4 @@ Everything is normal. The room aims for the temperature you set on its climate e
 
 ## What to do
 
-- Nothing to do. Change the target temperature on the room if you want it warmer or cooler.
+- Nothing to do. Change the room's **Base setpoint** if you want it warmer or cooler for good.

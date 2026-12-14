@@ -80,7 +80,7 @@ from .core.heater import (
     parse_stage,
     stage_plan,
 )
-from .core.holiday import Holiday, HolidayPhase
+from .core.holiday import Holiday, HolidayKind, HolidayPhase
 from .core.house import FROST_PROTECTION_SETPOINT_C, CentralMode, HeatingType, House
 from .core.learning import (
     LOGBOOK_CHANGE_PCT,
@@ -260,6 +260,10 @@ class HouseRuntime:
         self.house = house
         self.central_mode = CentralMode.AUTO
         self.holiday_until: datetime | None = None
+        self.holiday_kind = HolidayKind.SHIFT
+        """RUL-059: lower every room, or set all to the holiday temperature."""
+        self.correction_k = 0.0
+        """RUL-062: the house correction, e.g. from a weather automation."""
         """RUL-050: end of the holiday; None means no end."""
         self._holiday_phase: HolidayPhase | None = None
         self.overrides: dict[ControlSetting, float] = {}
@@ -345,6 +349,8 @@ class HouseRuntime:
         holiday = stored.get("holiday", {})
         if until := holiday.get("until"):
             self.holiday_until = datetime.fromisoformat(until)
+        self.holiday_kind = HolidayKind(holiday.get("kind", HolidayKind.SHIFT))
+        self.correction_k = float(stored.get("correction_k", 0.0))
         for room_id, value in holiday.get("manual", {}).items():
             # OVR-003: room overrides of the holiday from before become overrides.
             if room_id in self.rooms:
@@ -520,14 +526,16 @@ class HouseRuntime:
         holiday = self.holiday()
         if holiday is None:
             return
-        placeholders: dict[str, Any] = {
-            "setback": f"{holiday.setback_k:g}",
-            "floor": f"{holiday.floor_c:g}",
-        }
-        if holiday.until is None:
-            key = "logbook_holiday_started_no_end"
+        placeholders: dict[str, Any] = {"floor": f"{holiday.floor_c:g}"}
+        if holiday.kind is HolidayKind.SET:
+            key = "logbook_holiday_started_set"  # RUL-059
+            placeholders["target"] = f"{holiday.target_c:g}"
         else:
             key = "logbook_holiday_started"
+            placeholders["setback"] = f"{holiday.setback_k:g}"
+        if holiday.until is None:
+            key += "_no_end"
+        else:
             placeholders["until"] = local_time(holiday.until)
             preheat_from = holiday.preheat_from()
             placeholders["preheat"] = local_time(preheat_from) if preheat_from else ""
@@ -545,7 +553,21 @@ class HouseRuntime:
             setback_k=settings[ControlSetting.HOLIDAY_SETBACK].value,
             floor_c=settings[ControlSetting.HOLIDAY_FLOOR].value,
             preheat=timedelta(hours=settings[ControlSetting.HOLIDAY_PREHEAT].value),
+            kind=self.holiday_kind,
+            target_c=settings[ControlSetting.HOLIDAY_TARGET].value,
         )
+
+    async def async_set_holiday_kind(self, kind: HolidayKind) -> None:
+        """RUL-059."""
+        self.holiday_kind = kind
+        await self._save()
+        self._reevaluate()
+
+    async def async_set_correction(self, correction_k: float) -> None:
+        """RUL-062: a changed correction ends overrides where it acts (OVR-003)."""
+        self.correction_k = correction_k
+        await self._save()
+        self._reevaluate()
 
     def holiday_preheat_from(self) -> datetime | None:
         """RUL-053: when heating up starts; shown as soon as an end is set."""
@@ -1195,6 +1217,7 @@ class HouseRuntime:
                 room_temperature_c=state.current_temperature_c,
                 frost_guard_was_active=guard_before,
                 holiday=holiday,
+                correction_k=self.correction_k,
             )
             plan = room_plan(inputs, self._clock.now())
             state.target_plan = plan
@@ -1486,7 +1509,9 @@ class HouseRuntime:
                 "setpoints": {rid: s.user_setpoint_c for rid, s in self.rooms.items()},
                 "holiday": {
                     "until": self.holiday_until.isoformat() if self.holiday_until else None,
+                    "kind": self.holiday_kind.value,
                 },
+                "correction_k": self.correction_k,
                 "manual_overrides": {
                     rid: {
                         "value": s.override.value_c,

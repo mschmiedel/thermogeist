@@ -234,6 +234,13 @@
           "frost_protection": "Frostschutz",
           "holiday": "Urlaub"
         }
+      },
+      "holiday_kind": {
+        "name": "Urlaub: Art",
+        "state": {
+          "shift": "Absenken um",
+          "set": "Setzen auf"
+        }
       }
     },
     "sensor": {
@@ -389,6 +396,12 @@
       },
       "base_setpoint": {
         "name": "Grundwert"
+      },
+      "temperature_correction": {
+        "name": "Temperatur-Korrektur"
+      },
+      "holiday_target": {
+        "name": "Urlaub: Temperatur"
       }
     },
     "button": {
@@ -826,6 +839,12 @@
     },
     "logbook_override_back_to_plan": {
       "message": "Übersteuerung {setpoint} °C beendet: auf den Planwert zurückgestellt"
+    },
+    "logbook_holiday_started_set": {
+      "message": "Urlaub bis {until}: alle Räume {target} °C (nie über ihrem eigenen Sollwert), nicht unter {floor} °C; Aufheizen ab {preheat}"
+    },
+    "logbook_holiday_started_set_no_end": {
+      "message": "Urlaub ohne Enddatum: alle Räume {target} °C (nie über ihrem eigenen Sollwert), nicht unter {floor} °C, bis der Zentralmodus geändert wird"
     }
   },
   "issues": {
