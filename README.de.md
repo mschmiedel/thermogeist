@@ -36,6 +36,13 @@ fehlende Ebene:
 - **Geschaltete Heizungen** mit 1 bis 5 Stufen (Gebläsekonvektoren, Infrarotpaneele, smarte
   Steckdosen): Laufzeit auf zwei benachbarten Stufen pro Zyklus, Stufen über eigene Templates
   gelesen und gesetzt.
+- **Grundwert, Ebenen und Übersteuerungen:** Jeder Raum hat einen Grundwert; eine
+  Temperatur-Korrektur des Hauses (z. B. aus einer Wetter-Automation) und der Urlaub wirken
+  darauf, Schritt für Schritt sichtbar. Am Thermostat oder an der Karte drehen ist eine
+  Übersteuerung bis zur nächsten Änderung.
+- **Urlaub:** Räume ein paar Grad tiefer oder alle auf eine Temperatur, nicht unter eine
+  Untergrenze gegen feuchte Wände, rechtzeitig vor der Rückkehr aufgeheizt; mit einem Signal, um
+  auch die Wärmepumpe abzusenken.
 - **Fenster:** Das Heizen pausiert 30 s, nachdem ein Kontakt aufgeht, und geht beim Schließen
   sofort weiter; eigene Fensterfunktionen und Zeitpläne der Thermostate können deine
   Raum-Sollwerte nicht verstellen.

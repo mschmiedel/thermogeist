@@ -154,8 +154,9 @@ again.
 
 **New or replaced thermostat:** when the thermostats of a room change – added, replaced, removed or edited – the room's control starts fresh from the heat demand. What it learned belongs to the old valves. This happens on its own.
 
-**Turning the knob** on a thermostat controlled **by valve** sets the room setpoint (after
-20 seconds without further turning). You see it in the logbook. On a thermostat controlled **by
+**Turning the knob** on a thermostat controlled **by valve** sets an override until the next
+change (after 20 seconds without further turning, see [Overrides](rooms.md#overrides)). You see
+it in the logbook. On a thermostat controlled **by
 setpoint** the knob is ignored (see the limit above).
 
 **Window function of the thermostat:** some thermostats lower their setpoint themselves when a

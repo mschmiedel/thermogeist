@@ -11,9 +11,9 @@ A room with setpoint 20 °C and a controlled Bosch thermostat.
 
 ## Expected result
 - Reason `holiday`, target sensor 16 °C.
-- The room's climate entity still shows 20 °C, with `effective_target` 16 and `active_reason`
-  `holiday`.
+- The room's climate entity shows 16 °C (what applies now), with `base_setpoint` 20,
+  `effective_target` 16 and `active_reason` `holiday`.
 - The thermostat gets 16 °C as setpoint.
 
 ## Why it matters
-The thermostat display tells the truth, and the dashboard keeps the setpoint for after the holiday.
+Thermostat display and dashboard show the same value; the base for after the holiday stays visible.

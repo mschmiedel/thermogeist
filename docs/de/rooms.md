@@ -101,7 +101,9 @@ ergeben einen kleinen Anteil.
 
 | Entität | Bedeutung |
 |---|---|
-| Klima (heißt wie der Raum) | Raumtemperatur und die Zieltemperatur, die du einstellst (5–30 °C). Für Dashboards und Sprachassistenten. |
+| Klima (heißt wie der Raum) | Raumtemperatur und worauf der Raum gerade zielt. Wer sie einstellt (im Dashboard, per Sprache), setzt eine Übersteuerung bis zur nächsten Änderung ([Übersteuerungen](#übersteuerungen)). |
+| Grundwert | Worauf der Raum normalerweise zielt (5–30 °C). Ändere ihn hier – oder per Automation –, wenn der Raum dauerhaft wärmer oder kühler sein soll. |
+| Übersteuerung beenden | Taste: zurück zum Plan. Nur verfügbar, solange eine Übersteuerung aktiv ist. |
 | Aktueller Grund | Warum der Raum sein aktuelles Ziel anstrebt. Jeder Grund hat eine [FAQ-Seite](faq/README.md). |
 | Zieltemperatur | Was der Raum gerade wirklich anstrebt – z. B. 7 °C bei Frostschutz. |
 | Wärmebedarf | Watt, die der Raum gerade braucht, um sein Ziel zu halten (braucht eine Heizlast beim Haus). |
@@ -200,3 +202,55 @@ Der Sensor **Wärme aus Geräten** zeigt im Attribut `sources` den Faktor, der g
 `factor_entities` die gewählten Faktor-Sensoren.
 
 Weiter: [Thermostate zuordnen](thermostats.md).
+
+## Übersteuerungen
+
+Jeder Raum hat einen **Grundwert**: worauf er normalerweise zielt. Darauf kommen Regeln wie der
+[Urlaub](holiday.md). Die Klima-Entität des Raums zeigt immer, was gerade gilt.
+
+Stellst du die Klima-Entität ein, sagst es einem Sprachassistenten oder drehst an einem
+Thermostat, das Thermogeist über das Ventil regelt, ist dieser Wert eine **Übersteuerung bis zur
+nächsten Änderung**: Der Raum zielt genau auf diesen Wert, bis
+
+- sein Grundwert sich ändert, oder
+- der Plan sich ändert – die Temperatur-Korrektur des Hauses ändert sich, ein Urlaub beginnt, das Aufheizen vor Urlaubsende beginnt, der Urlaub
+  endet oder eine Urlaubseinstellung sich ändert.
+
+Ohne solche Änderung bleibt die Übersteuerung. Selbst beenden kannst du sie mit **Übersteuerung
+beenden** oder indem du die Klima-Entität auf den Planwert zurückstellst. Das Logbuch vermerkt,
+wann eine Übersteuerung gesetzt wird und wann und warum sie endet. Die Klima-Entität zeigt
+`base_setpoint`, `override` und `override_until` (die nächste vorher bekannte Änderung, z. B.
+den Beginn des Aufheizens). Ein offenes Fenster, Zentralmodus *Aus* und Frostschutz gehen einer
+Übersteuerung weiterhin vor.
+
+Automationen, die die Temperatur eines Raums dauerhaft setzen, sollten den **Grundwert**
+schreiben, nicht die Klima-Entität: Sonst setzen sie nur Übersteuerungen. Um alle Räume auf
+einmal zu verschieben, zum Beispiel nach dem Wetter, nimm die
+[Temperatur-Korrektur](#alle-räume-auf-einmal-korrigieren).
+
+## Alle Räume auf einmal korrigieren
+
+Das Haus hat eine **Temperatur-Korrektur** (−5 bis +5 K, Vorgabe 0). Sie verschiebt jeden Raum,
+und die Räume behalten ihre Unterschiede: Mit −1 K zielt ein Raum mit Grundwert 21 °C auf 20 °C,
+einer mit 18 °C auf 17 °C. Die Kette zeigt es, z. B. `21 → correction -1 K = 20`. Gedacht ist sie
+für Automationen, zum Beispiel nach dem Wetter:
+
+```yaml
+automation:
+  - alias: Heizkorrektur nach Wetter
+    triggers:
+      - trigger: state
+        entity_id: sensor.aussentemperatur
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.haus_temperatur_korrektur
+        data:
+          value: >
+            {% set t = states('sensor.aussentemperatur') | float(5) %}
+            {{ -1 if t < -5 else (1 if t > 10 else 0) }}
+```
+
+Jede Änderung des Werts beendet laufende Übersteuerungen (siehe oben). Lass die Automation also
+nur schreiben, wenn sich der Wert wirklich ändert – ein paar Stufen wie oben, nicht jede Minute
+einen neuen Wert. Solange das Urlaubsziel gilt, wirkt die Korrektur nicht ([Urlaub](holiday.md)).

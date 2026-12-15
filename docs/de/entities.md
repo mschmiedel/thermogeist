@@ -16,7 +16,9 @@ keinen Wert zeigt. Diagnose- und Konfigurations-Entitäten findest du auf der Ge
 | Urlaub bis | Wann der Urlaub endet; danach geht der Zentralmodus auf *Automatisch* zurück. | immer | kein Ende gesetzt |
 | Wiederaufheizen ab | Wann die Räume vor Urlaubsende wieder aufheizen. | immer | kein Ende gesetzt |
 | Urlaub: kein Enddatum | Taste: löscht *Urlaub bis*. | immer | – |
-| Urlaubsabsenkung aktiv | An, solange das Urlaubsziel gilt, aus ab Beginn des Aufheizens: damit senkst du die Heizkurve deiner Wärmepumpe ab ([Urlaub](holiday.md#auch-die-wärmepumpe-absenken)). Attribute `setback_k`, `until`, `preheat_from`. | immer | – |
+| Urlaubsabsenkung aktiv | An, solange das Urlaubsziel gilt, aus ab Beginn des Aufheizens: damit senkst du die Heizkurve deiner Wärmepumpe ab ([Urlaub](holiday.md#auch-die-wärmepumpe-absenken)). Attribute `kind`, `setback_k`, `target_c`, `until`, `preheat_from`. | immer | – |
+| Urlaub: Art | *Absenken um* die Urlaubsabsenkung oder *Setzen auf* die Urlaubstemperatur ([Urlaub](holiday.md)). Konfiguration. | immer | – |
+| Temperatur-Korrektur | Verschiebt alle Räume um −5 bis +5 K, z. B. aus einer Wetter-Automation ([Räume](rooms.md#alle-räume-auf-einmal-korrigieren)). Nicht während des Urlaubsziels. Bleibt über Neustarts erhalten. | immer | – |
 | Heizungsart | Wärmepumpe, Kessel oder Elektro-Direktheizung – bestimmt, wie ruhig Thermogeist regelt. Diagnose. | immer | – |
 | Heizlast | Die eingetragene Heizlast in kW: was das Haus am kältesten Auslegungstag braucht. Ein fester Planungswert, nicht der Bedarf von jetzt (siehe *Wärmebedarf der Räume* unten). Diagnose. | immer | keine Heizlast eingetragen |
 | Normaußentemperatur | Die Außentemperatur, für die die Heizlast berechnet wurde. Diagnose. | immer | nicht eingetragen |
@@ -52,7 +54,9 @@ Heizungsart ([Tabelle](getting-started.md#was-du-danach-siehst)). Das Attribut `
 
 | Entität | Bedeutung | Wann vorhanden | Unbekannt, wenn |
 |---|---|---|---|
-| Klima (heißt wie der Raum) | Raumtemperatur und der Sollwert, den du einstellst (5–30 °C). Für Dashboards und Sprachassistenten. Attribute `effective_target` (worauf der Raum gerade zielt, z. B. das Urlaubsziel), `active_reason` und wie das Ziel zustande kommt: `target_explained` (z. B. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`) und `target_chain` (dieselben Schritte als Daten). Beide sind leer, solange eine Regel das Ziel ersetzt (Fenster offen, Zentralmodus *Aus*, Frostschutz, Sensorausfall). | immer | – (Temperatur unbekannt, solange der Raumsensor keinen Wert hat) |
+| Klima (heißt wie der Raum) | Raumtemperatur und worauf der Raum gerade zielt: Grundwert, Ebenen wie der Urlaub und eine Übersteuerung. Wer sie einstellt (Dashboard, Sprache), setzt eine Übersteuerung bis zur nächsten Änderung ([Übersteuerungen](rooms.md#übersteuerungen)). Attribute `base_setpoint`, `override`, `override_until`, `effective_target` (worauf das Ventil gerade zielt, z. B. 7 °C bei offenem Fenster), `active_reason` und wie das Ziel zustande kommt: `target_explained` (z. B. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`) und `target_chain` (dieselben Schritte als Daten). | immer | – (Temperatur unbekannt, solange der Raumsensor keinen Wert hat) |
+| Grundwert | Worauf der Raum normalerweise zielt (5–30 °C). Automationen, die die Temperatur dauerhaft setzen, schreiben hier. Eine Änderung beendet eine Übersteuerung. | immer | – |
+| Übersteuerung beenden | Taste: zurück zum Plan. | immer | solange keine Übersteuerung aktiv ist |
 | Regeln | Schalter: aus = Thermogeist beobachtet nur, an = es schreibt auf die Thermostate oder schaltet die Heizungen. Attribut `can_control`. | immer | nicht verfügbar, solange der Raum weder Thermostat noch Heizung hat |
 | Aktueller Grund | Warum der Raum sein aktuelles Ziel hat, mit einer [FAQ-Seite](faq/README.md) je Grund. Attribute: `severity`, `since`, `faq` und die Zahlen zum Grund. | immer | – |
 | Zieltemperatur | Was der Raum gerade anstrebt, z. B. 7 °C bei offenem Fenster. | immer | der Raum soll nicht heizen (Zentralmodus *Aus*) |

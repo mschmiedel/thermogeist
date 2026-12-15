@@ -101,7 +101,9 @@ normal room; few exterior walls give them a small share.
 
 | Entity | Meaning |
 |---|---|
-| Climate (named like the room) | Room temperature and the target temperature you set (5–30 °C). Use this in dashboards and with voice assistants. |
+| Climate (named like the room) | Room temperature and what the room aims for right now. Setting it (in a dashboard, by voice) is an override until the next change ([Overrides](#overrides)). |
+| Base setpoint | What the room aims for normally (5–30 °C). Change it here – or in an automation – when you want the room warmer or cooler for good. |
+| End override | Button: back to the plan. Available only while an override is active. |
 | Active reason | Why the room aims for its current target. Every reason has an [FAQ page](faq/README.md). |
 | Target temperature | What the room actually aims for right now – e.g. 7 °C during frost protection. |
 | Heat demand | Watts the room needs right now to hold its target (needs a heat load on the house). |
@@ -201,3 +203,53 @@ The **Heat from devices** sensor shows the factor in use in its `sources` attrib
 chosen factor sensors in `factor_entities`.
 
 Next: [assign thermostats](thermostats.md).
+
+## Overrides
+
+Each room has a **base setpoint**: what it aims for normally. On top of it come rules such as
+the [holiday](holiday.md). The room's climate entity always shows what applies right now.
+
+When you set the climate entity, ask a voice assistant, or turn a thermostat that Thermogeist
+controls by valve, that value is an **override until the next change**: the room aims for
+exactly this value until
+
+- its base setpoint changes, or
+- the plan changes – the house temperature correction changes, a holiday starts, heating up before the holiday's end starts, the holiday
+  ends, or a holiday setting changes.
+
+Without such a change the override stays. To end it yourself, press **End override**, or set the
+climate entity back to the planned value. The logbook notes when an override is set and when it
+ends, and why. The climate entity shows `base_setpoint`, `override` and `override_until` (the
+next change known in advance, e.g. the start of heating up). An open window, central *Stop* and
+frost protection still win over an override.
+
+Automations that set a room's temperature for good should write the **base setpoint**, not the
+climate entity: otherwise they only set overrides. To shift all rooms at once, for example from
+the weather, use the [temperature correction](#correcting-all-rooms-at-once).
+
+## Correcting all rooms at once
+
+The house has a **Temperature correction** (−5 to +5 K, default 0). It shifts every room, and
+rooms keep their differences: with −1 K a room with base setpoint 21 °C aims for 20 °C, one with
+18 °C for 17 °C. The chain shows it, e.g. `21 → correction -1 K = 20`. It is meant for
+automations, for example from the weather:
+
+```yaml
+automation:
+  - alias: Heating correction from the weather
+    triggers:
+      - trigger: state
+        entity_id: sensor.outdoor_temperature
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.home_temperature_correction
+        data:
+          value: >
+            {% set t = states('sensor.outdoor_temperature') | float(5) %}
+            {{ -1 if t < -5 else (1 if t > 10 else 0) }}
+```
+
+Each change of the value ends running overrides (see above), so let the automation write only
+when the value really changes – a few steps like above, not a value every minute. While the
+holiday target applies the correction does not act ([Holiday](holiday.md)).

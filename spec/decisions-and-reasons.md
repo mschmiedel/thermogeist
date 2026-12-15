@@ -32,8 +32,7 @@ is created as a `Decision` at one central place.
 | `setpoint` | info | "Holding the setpoint 21.0 °C" |
 | `schedule` | info | "Schedule: setpoint 20.0 °C from 06:00" |
 | `window_open` | notice | "Window open for 30 s: room set to frost protection" |
-| `manual_override_device` | info | "Set to 22.0 °C on the thermostat, valid until 22:00" |
-| `manual_override_ha` | info | "Set to 22.0 °C in Home Assistant" |
+| `manual_override` | info | "Set to 22.0 °C on the thermostat, until the next change" |
 | `startup_hold` | info | "Home Assistant starting: control waits 90 s for devices" |
 | `central_stop` | notice | "Heating stopped for the whole house" |
 | `frost_protection` | notice | "Frost protection active: 7.0 °C" |

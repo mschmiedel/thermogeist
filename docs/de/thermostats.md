@@ -158,8 +158,9 @@ wieder selbst.
 
 **Neues oder ersetztes Thermostat:** Ändern sich die Thermostate eines Raums – hinzugefügt, ersetzt, entfernt oder bearbeitet –, startet die Regelung des Raums neu aus dem Wärmebedarf. Was sie gelernt hat, gehört zu den alten Ventilen. Das passiert von selbst.
 
-**Am Rad drehen** an einem Thermostat, das **über das Ventil** geregelt wird, setzt den
-Raum-Sollwert (nach 20 Sekunden ohne weiteres Drehen). Du siehst das im Logbuch. An einem
+**Am Rad drehen** an einem Thermostat, das **über das Ventil** geregelt wird, setzt eine
+Übersteuerung bis zur nächsten Änderung (nach 20 Sekunden ohne weiteres Drehen, siehe
+[Übersteuerungen](rooms.md#übersteuerungen)). Du siehst das im Logbuch. An einem
 Thermostat, das **über den Sollwert** geregelt wird, wird das Rad ignoriert (siehe die Grenze
 oben).
 

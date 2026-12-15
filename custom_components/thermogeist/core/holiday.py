@@ -17,6 +17,16 @@ HOLIDAY_SETBACK_MAX_K = 8.0
 HOLIDAY_FLOOR_C = 15.0
 HOLIDAY_FLOOR_MAX_C = 20.0
 HOLIDAY_PREHEAT_MAX_H = 72.0
+# RUL-052, RUL-059: holiday type "set to": 4 K below a common 20 °C, like the default setback.
+HOLIDAY_TARGET_C = 16.0
+HOLIDAY_TARGET_MAX_C = 20.0
+
+
+class HolidayKind(StrEnum):
+    """RUL-059: lower every room by the setback, or set all to one temperature."""
+
+    SHIFT = "shift"
+    SET = "set"
 
 
 class HolidayPhase(StrEnum):
@@ -35,6 +45,8 @@ class Holiday:
     setback_k: float
     floor_c: float
     preheat: timedelta
+    kind: HolidayKind = HolidayKind.SHIFT
+    target_c: float = HOLIDAY_TARGET_C
 
     def preheat_from(self) -> datetime | None:
         """RUL-053: when heating up starts; None without an end."""
@@ -50,10 +62,14 @@ class Holiday:
         return HolidayPhase.AWAY
 
 
-def holiday_layers(base_c: float, setback_k: float, floor_c: float) -> tuple[Layer, ...]:
-    """RUL-051, RUL-060: base minus setback, not below the floor, never above the base."""
+def holiday_layers(base_c: float, holiday: Holiday) -> tuple[Layer, ...]:
+    """RUL-051, RUL-060: lower by the setback or set to the holiday temperature, then the limits."""
+    if holiday.kind is HolidayKind.SET:
+        first = Layer(LayerSource.HOLIDAY, LayerKind.SET, holiday.target_c)
+    else:
+        first = Layer(LayerSource.HOLIDAY, LayerKind.SHIFT, -holiday.setback_k)
     return (
-        Layer(LayerSource.HOLIDAY, LayerKind.SHIFT, -setback_k),
-        Layer(LayerSource.FLOOR, LayerKind.MIN, floor_c),
+        first,
+        Layer(LayerSource.FLOOR, LayerKind.MIN, holiday.floor_c),
         Layer(LayerSource.OWN_SETPOINT, LayerKind.MAX, base_c),
     )

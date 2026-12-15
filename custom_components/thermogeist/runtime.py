@@ -45,11 +45,16 @@ from .core.controller import (
     feed_forward_pct,
 )
 from .core.decisions import (
+    HOLDING_A_TARGET,
     Decision,
+    Override,
+    OverrideSource,
+    Plan,
     ReasonCode,
     RoomInputs,
     decide_room,
     is_closed_for_window,
+    room_plan,
     window_may_move_device,
 )
 from .core.estimation import ShareResult, floor_area_not_in_rooms_m2, room_shares
@@ -75,7 +80,7 @@ from .core.heater import (
     parse_stage,
     stage_plan,
 )
-from .core.holiday import Holiday, HolidayPhase
+from .core.holiday import Holiday, HolidayKind, HolidayPhase
 from .core.house import FROST_PROTECTION_SETPOINT_C, CentralMode, HeatingType, House
 from .core.learning import (
     LOGBOOK_CHANGE_PCT,
@@ -141,6 +146,8 @@ PLAN_EVERY = timedelta(seconds=55)
 STARTUP_HOLD = timedelta(seconds=90)
 WINDOW_RECHECK_MARGIN_S = 1
 CONTROLLER_SAVE_DELAY_S = 60
+# OVR-003: a value this close to the planned target is the plan itself (setpoints step 0.5 K).
+SAME_TARGET_K = 0.05
 # CTL-026: marks stored overrides whose minimum opening is already a distance.
 MIN_OPENING_RELATIVE_KEY = "min_opening_relative"
 
@@ -213,6 +220,12 @@ class RoomState:
     """LRN-032: what the room really needs, as a factor of the modelled demand."""
     learned_logged_pct: float | None = None
     """LRN-034: factor last written to the logbook."""
+    target_plan: Plan | None = None
+    """RUL-060: base and layers at the last evaluation, before overrides and rules."""
+    override: Override | None = None
+    """OVR-003: a value set by hand, until the next change."""
+    override_signature: str | None = None
+    """OVR-003: the plan when the override was set; None: take the next one."""
 
     @property
     def has_actuators(self) -> bool:
@@ -247,9 +260,11 @@ class HouseRuntime:
         self.house = house
         self.central_mode = CentralMode.AUTO
         self.holiday_until: datetime | None = None
+        self.holiday_kind = HolidayKind.SHIFT
+        """RUL-059: lower every room, or set all to the holiday temperature."""
+        self.correction_k = 0.0
+        """RUL-062: the house correction, e.g. from a weather automation."""
         """RUL-050: end of the holiday; None means no end."""
-        self.holiday_manual: dict[str, float] = {}
-        """RUL-055: targets set at a thermostat during the holiday, per room."""
         self._holiday_phase: HolidayPhase | None = None
         self.overrides: dict[ControlSetting, float] = {}
         self.room_overrides: dict[str, dict[ControlSetting, float]] = {}
@@ -334,11 +349,17 @@ class HouseRuntime:
         holiday = stored.get("holiday", {})
         if until := holiday.get("until"):
             self.holiday_until = datetime.fromisoformat(until)
-        self.holiday_manual = {
-            room_id: float(value)
-            for room_id, value in holiday.get("manual", {}).items()
-            if room_id in self.rooms
-        }
+        self.holiday_kind = HolidayKind(holiday.get("kind", HolidayKind.SHIFT))
+        self.correction_k = float(stored.get("correction_k", 0.0))
+        for room_id, value in holiday.get("manual", {}).items():
+            # OVR-003: room overrides of the holiday from before become overrides.
+            if room_id in self.rooms:
+                self.rooms[room_id].override = Override(float(value), OverrideSource.DEVICE)
+        for room_id, saved in stored.get("manual_overrides", {}).items():
+            if room_id in self.rooms:
+                state = self.rooms[room_id]
+                state.override = Override(float(saved["value"]), OverrideSource(saved["source"]))
+                state.override_signature = saved.get("signature")
         for room_id, setpoint in stored.get("setpoints", {}).items():
             if room_id in self.rooms:
                 self.rooms[room_id].user_setpoint_c = float(setpoint)
@@ -486,10 +507,9 @@ class HouseRuntime:
 
     @callback
     def set_central_mode(self, mode: CentralMode, *, restored: bool = False) -> None:
-        """RUL-003; RUL-050, RUL-054: a holiday chosen by hand starts without room overrides."""
+        """RUL-003; RUL-050: an end in the past means no end. Overrides end by OVR-003."""
         started = not restored and mode is not self.central_mode and mode is CentralMode.HOLIDAY
         if not restored and mode is not self.central_mode:
-            self.holiday_manual.clear()
             until = self.holiday_until
             if mode is CentralMode.HOLIDAY and until is not None and until <= self._clock.now():
                 self.holiday_until = None  # an end in the past means: no end
@@ -506,14 +526,16 @@ class HouseRuntime:
         holiday = self.holiday()
         if holiday is None:
             return
-        placeholders: dict[str, Any] = {
-            "setback": f"{holiday.setback_k:g}",
-            "floor": f"{holiday.floor_c:g}",
-        }
-        if holiday.until is None:
-            key = "logbook_holiday_started_no_end"
+        placeholders: dict[str, Any] = {"floor": f"{holiday.floor_c:g}"}
+        if holiday.kind is HolidayKind.SET:
+            key = "logbook_holiday_started_set"  # RUL-059
+            placeholders["target"] = f"{holiday.target_c:g}"
         else:
             key = "logbook_holiday_started"
+            placeholders["setback"] = f"{holiday.setback_k:g}"
+        if holiday.until is None:
+            key += "_no_end"
+        else:
             placeholders["until"] = local_time(holiday.until)
             preheat_from = holiday.preheat_from()
             placeholders["preheat"] = local_time(preheat_from) if preheat_from else ""
@@ -531,7 +553,21 @@ class HouseRuntime:
             setback_k=settings[ControlSetting.HOLIDAY_SETBACK].value,
             floor_c=settings[ControlSetting.HOLIDAY_FLOOR].value,
             preheat=timedelta(hours=settings[ControlSetting.HOLIDAY_PREHEAT].value),
+            kind=self.holiday_kind,
+            target_c=settings[ControlSetting.HOLIDAY_TARGET].value,
         )
+
+    async def async_set_holiday_kind(self, kind: HolidayKind) -> None:
+        """RUL-059."""
+        self.holiday_kind = kind
+        await self._save()
+        self._reevaluate()
+
+    async def async_set_correction(self, correction_k: float) -> None:
+        """RUL-062: a changed correction ends overrides where it acts (OVR-003)."""
+        self.correction_k = correction_k
+        await self._save()
+        self._reevaluate()
 
     def holiday_preheat_from(self) -> datetime | None:
         """RUL-053: when heating up starts; shown as soon as an end is set."""
@@ -550,11 +586,68 @@ class HouseRuntime:
         await self._save()
         self._reevaluate()
 
-    async def async_set_holiday_manual(self, room_id: str, target_c: float) -> None:
-        """RUL-055: a turned thermostat sets the room's target until the holiday ends."""
-        self.holiday_manual[room_id] = target_c
+    async def async_set_manual_override(
+        self, room_id: str, value_c: float, source: OverrideSource, where: str
+    ) -> None:
+        """OVR-003: a value set by hand; the planned value itself ends an override."""
+        state = self.rooms[room_id]
+        plan = state.target_plan
+        if plan is not None and abs(value_c - plan.chain.target_c) < SAME_TARGET_K:
+            if state.override is not None:
+                await self._async_end_override(state, "logbook_override_back_to_plan")
+            return
+        state.override = Override(value_c, source)
+        state.override_signature = plan.signature if plan else None
+        until = plan.next_change if plan else None
+        if until is None:
+            await self.control.async_logbook(
+                state.room.name, "logbook_override_set", setpoint=value_c, where=where
+            )
+        else:
+            await self.control.async_logbook(
+                state.room.name,
+                "logbook_override_set_until",
+                setpoint=value_c,
+                where=where,
+                until=local_time(until),
+            )
         await self._save()
         self._reevaluate()
+
+    async def async_end_manual_override(self, room_id: str) -> None:
+        """OVR-003: the button *End override*."""
+        state = self.rooms[room_id]
+        if state.override is not None:
+            await self._async_end_override(state, "logbook_override_ended_by_hand")
+
+    async def _async_end_override(self, state: RoomState, key: str) -> None:
+        value = state.override.value_c if state.override else None
+        state.override = None
+        state.override_signature = None
+        await self.control.async_logbook(state.room.name, key, setpoint=value)
+        await self._save()
+        self._reevaluate()
+
+    @callback
+    def _check_override(self, state: RoomState, plan: Plan) -> None:
+        """OVR-003: the override ends as soon as base or plan differ from when it was set."""
+        if state.override is None:
+            return
+        if state.override_signature is None:
+            state.override_signature = plan.signature
+            self._save_later()
+            return
+        if state.override_signature == plan.signature:
+            return
+        value = state.override.value_c
+        state.override = None
+        state.override_signature = None
+        self._save_later()
+        self._hass.async_create_task(
+            self.control.async_logbook(
+                state.room.name, "logbook_override_ended_change", setpoint=value
+            )
+        )
 
     @callback
     def _check_holiday(self) -> None:
@@ -567,7 +660,6 @@ class HouseRuntime:
         if phase is HolidayPhase.OVER:
             self.central_mode = CentralMode.AUTO
             self.holiday_until = None
-            self.holiday_manual.clear()
             self._holiday_phase = None
             self._save_later()
             self._hass.async_create_task(
@@ -721,7 +813,7 @@ class HouseRuntime:
             demand = current_demand_w(state.heat_loss_w_per_k, room_c, outdoor)
             quiet = (
                 state.decision is not None
-                and state.decision.code is ReasonCode.SETPOINT
+                and state.decision.code in HOLDING_A_TARGET
                 and outdoor is not None
                 and outdoor < QUIET_MAX_OUTDOOR_C
                 and self.flow_used_c is not None
@@ -859,7 +951,7 @@ class HouseRuntime:
                 state.current_temperature_c,
                 state.decision.target_setpoint_c if state.decision else None,
                 outdoor,
-                state.decision is not None and state.decision.code is ReasonCode.SETPOINT,
+                state.decision is not None and state.decision.code in HOLDING_A_TARGET,
             )
             for room_id, state in self.rooms.items()
             if state.thermostat_ids
@@ -1107,29 +1199,30 @@ class HouseRuntime:
             before = state.decision
             previous = before.code if before else None
             guard_before = before is not None and "frost_guard" in before.params
-            state.decision = decide_room(
-                RoomInputs(
-                    user_setpoint_c=state.user_setpoint_c,
-                    central_mode=self.central_mode,
-                    temperature_valid_since=state.temperature_valid_since,
-                    temperature_unavailable_since=state.temperature_unavailable_since,
-                    window_open_since=self._window_open_since(state),
-                    startup_hold=self.startup_hold() and self.control.is_enabled(room_id),
-                    window_closed_since=self._window_closed_since(state),
-                    window_was_active=previous is ReasonCode.WINDOW_OPEN,
-                    window_open_after=timedelta(
-                        seconds=self.window_setting(room_id, ControlSetting.WINDOW_CLOSE_AFTER)[0]
-                    ),
-                    window_resume_after=timedelta(
-                        seconds=self.window_setting(room_id, ControlSetting.WINDOW_RESUME_AFTER)[0]
-                    ),
-                    room_temperature_c=state.current_temperature_c,
-                    frost_guard_was_active=guard_before,
-                    holiday=holiday,
-                    holiday_manual_c=self.holiday_manual.get(room_id),
+            inputs = RoomInputs(
+                user_setpoint_c=state.user_setpoint_c,
+                central_mode=self.central_mode,
+                temperature_valid_since=state.temperature_valid_since,
+                temperature_unavailable_since=state.temperature_unavailable_since,
+                window_open_since=self._window_open_since(state),
+                startup_hold=self.startup_hold() and self.control.is_enabled(room_id),
+                window_closed_since=self._window_closed_since(state),
+                window_was_active=previous is ReasonCode.WINDOW_OPEN,
+                window_open_after=timedelta(
+                    seconds=self.window_setting(room_id, ControlSetting.WINDOW_CLOSE_AFTER)[0]
                 ),
-                self._clock,
+                window_resume_after=timedelta(
+                    seconds=self.window_setting(room_id, ControlSetting.WINDOW_RESUME_AFTER)[0]
+                ),
+                room_temperature_c=state.current_temperature_c,
+                frost_guard_was_active=guard_before,
+                holiday=holiday,
+                correction_k=self.correction_k,
             )
+            plan = room_plan(inputs, self._clock.now())
+            state.target_plan = plan
+            self._check_override(state, plan)
+            state.decision = decide_room(replace(inputs, override=state.override), self._clock)
             if state.decision.code != previous:
                 state.reason_since = state.decision.timestamp
             if "frost_guard" in state.decision.params and not guard_before:
@@ -1416,7 +1509,17 @@ class HouseRuntime:
                 "setpoints": {rid: s.user_setpoint_c for rid, s in self.rooms.items()},
                 "holiday": {
                     "until": self.holiday_until.isoformat() if self.holiday_until else None,
-                    "manual": dict(self.holiday_manual),
+                    "kind": self.holiday_kind.value,
+                },
+                "correction_k": self.correction_k,
+                "manual_overrides": {
+                    rid: {
+                        "value": s.override.value_c,
+                        "source": s.override.source.value,
+                        "signature": s.override_signature,
+                    }
+                    for rid, s in self.rooms.items()
+                    if s.override is not None
                 },
                 "sizing": {
                     "curve": [

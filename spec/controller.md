@@ -39,6 +39,7 @@ users can see what their heating type implies.
 | Max. setback | 2 K | 4 K | 4 K | Heat pump: deep setbacks cost more to recover than they save |
 | Valve flow at 20 % | 30 % | 30 % | 30 % | A property of the valves, not of the heat generator (CTL-036) |
 | Holiday setback | 4 K | 4 K | 4 K | Several days away: the house really cools down; heating up starts in time (RUL-052) |
+| Holiday temperature | 16 °C | 16 °C | 16 °C | Holiday type *set to*: 4 K below a common 20 °C (RUL-052, RUL-059) |
 | Holiday floor | 15 °C | 15 °C | 15 °C | Below about 15 °C cold outer walls get damp (RUL-051) |
 | Holiday heat-up time | 24 h | 8 h | 4 h | A heat pump recovers slowly at a low flow temperature (RUL-052) |
 

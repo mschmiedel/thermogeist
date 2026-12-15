@@ -1,7 +1,14 @@
 # SPDX-License-Identifier: MIT
 from datetime import UTC, datetime, timedelta
 
-from custom_components.thermogeist.core.decisions import ReasonCode, RoomInputs, decide_room
+from custom_components.thermogeist.core.decisions import (
+    Override,
+    OverrideSource,
+    ReasonCode,
+    RoomInputs,
+    decide_room,
+    room_plan,
+)
 from custom_components.thermogeist.core.holiday import Holiday
 from custom_components.thermogeist.core.house import CentralMode
 from custom_components.thermogeist.core.time_provider import FakeTimeProvider
@@ -27,7 +34,7 @@ def inputs(
         central_mode=CentralMode.HOLIDAY,
         temperature_valid_since=clock.now(),
         holiday=holiday(until),
-        holiday_manual_c=manual,
+        override=None if manual is None else Override(manual, OverrideSource.DEVICE),
         **extra,  # type: ignore[arg-type]
     )
 
@@ -40,7 +47,7 @@ def test_holiday_target_per_room() -> None:
     for setpoint in (22.0, 21.0, 17.0, 12.0):
         decision = decide_room(inputs(clock, setpoint), clock)
         assert decision.code is ReasonCode.HOLIDAY
-        assert decision.params == {"setback_k": 4.0, "floor_c": 15.0}
+        assert decision.params == {"kind": "shift", "setback_k": 4.0, "floor_c": 15.0}
         assert decision.chain is not None
         assert decision.chain.target_c == decision.target_setpoint_c
         targets[setpoint] = decision.target_setpoint_c
@@ -88,14 +95,21 @@ def test_manual_target_during_holiday() -> None:
     until = START + HOLIDAY_LENGTH
 
     warmer = decide_room(inputs(clock, until=until, manual=19.0), clock)
-    assert warmer.code is ReasonCode.HOLIDAY
+    assert warmer.code is ReasonCode.MANUAL_OVERRIDE
     assert warmer.target_setpoint_c == 19.0
-    assert warmer.params["manual"] == 19.0
+    assert warmer.params == {
+        "value": 19.0,
+        "source": "device",
+        "until": (until - HEAT_UP).isoformat(),
+    }
+    assert warmer.chain is not None
+    assert warmer.chain.explained().endswith("→ manual 19 = 19")
 
     colder = decide_room(inputs(clock, until=until, manual=10.0), clock)
     assert colder.target_setpoint_c == 10.0
 
+    away = room_plan(inputs(clock, until=until), clock.now())
     clock.advance(HOLIDAY_LENGTH - HEAT_UP)
-    heating_up = decide_room(inputs(clock, until=until, manual=10.0), clock)
+    heating_up = room_plan(inputs(clock, until=until), clock.now())
     assert heating_up.code is ReasonCode.HOLIDAY_PREHEAT
-    assert heating_up.target_setpoint_c == 21.0
+    assert heating_up.signature != away.signature

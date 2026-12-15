@@ -18,6 +18,8 @@ from .holiday import (
     HOLIDAY_PREHEAT_MAX_H,
     HOLIDAY_SETBACK_K,
     HOLIDAY_SETBACK_MAX_K,
+    HOLIDAY_TARGET_C,
+    HOLIDAY_TARGET_MAX_C,
 )
 from .house import FROST_PROTECTION_SETPOINT_C, HeatingType
 from .valve import (
@@ -86,6 +88,7 @@ class ControlSetting(StrEnum):
     VALVE_FLOW_AT_20 = "valve_flow_at_20"
     """CTL-036: share of the full water flow at 20 % valve position."""
     HOLIDAY_SETBACK = "holiday_setback"
+    HOLIDAY_TARGET = "holiday_target"
     HOLIDAY_FLOOR = "holiday_floor"
     HOLIDAY_PREHEAT = "holiday_preheat"
     """RUL-052: hours of heating up before the end of a holiday."""
@@ -125,6 +128,9 @@ LIMITS: dict[ControlSetting, SettingLimits] = {
     ),
     # RUL-052: the floor never goes below frost protection.
     ControlSetting.HOLIDAY_SETBACK: SettingLimits(0.0, HOLIDAY_SETBACK_MAX_K, 0.5),
+    ControlSetting.HOLIDAY_TARGET: SettingLimits(
+        FROST_PROTECTION_SETPOINT_C, HOLIDAY_TARGET_MAX_C, 0.5
+    ),
     ControlSetting.HOLIDAY_FLOOR: SettingLimits(
         FROST_PROTECTION_SETPOINT_C, HOLIDAY_FLOOR_MAX_C, 0.5
     ),
@@ -152,6 +158,7 @@ def profile_value(profile: Profile, setting: ControlSetting) -> float:
         ControlSetting.VALVE_FLOW_AT_20: DEFAULT_FLOW_AT_REFERENCE_PCT,
         # RUL-052: the same for every heating type; only the heat-up time differs.
         ControlSetting.HOLIDAY_SETBACK: HOLIDAY_SETBACK_K,
+        ControlSetting.HOLIDAY_TARGET: HOLIDAY_TARGET_C,
         ControlSetting.HOLIDAY_FLOOR: HOLIDAY_FLOOR_C,
         ControlSetting.HOLIDAY_PREHEAT: profile.holiday_preheat_h,
     }[setting]

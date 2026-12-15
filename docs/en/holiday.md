@@ -26,8 +26,8 @@ cleared. **Holiday: no end date** clears it at any time.
 
 ## What the rooms do
 
-Each room aims for its setpoint minus the **holiday setback** (4 K), but not below the
-**holiday floor** (15 °C), and never above its own setpoint:
+Each room aims for its base setpoint minus the **holiday setback** (4 K), but not below the
+**holiday floor** (15 °C), and never above its own base setpoint:
 
 | Room | Setpoint | During the holiday |
 |---|---|---|
@@ -36,15 +36,24 @@ Each room aims for its setpoint minus the **holiday setback** (4 K), but not bel
 | Bedroom | 17 °C | 15 °C (floor) |
 | Store room | 12 °C | 12 °C (its own setpoint) |
 
+Prefer the same temperature everywhere? Set **Holiday type** to *Set to*: every room then aims
+for the **holiday temperature** (16 °C), again not below the floor and never above its own base
+setpoint – a store room at 12 °C stays at 12 °C.
+
+The [temperature correction](rooms.md#correcting-all-rooms-at-once) of the house (e.g. from your
+weather automation) does not act while the holiday target applies: the holiday alone decides. It
+acts again from the start of heating up.
+
 The floor keeps cool rooms dry: below about 15 °C, cold outer walls get damp and mould can grow.
 Frost protection (7 °C) only protects against frost.
 
 An open window still closes the valve. Your thermostats show the holiday target on their
-display. The room's climate entity in Home Assistant keeps showing the setpoint you set –
-the one that applies again after the holiday. Its attributes `effective_target` and
-`active_reason` show what applies right now, and `target_explained` shows how it came about,
+display, and the room's climate entity in Home Assistant shows it too. Its attribute
+`base_setpoint` shows the base setpoint that applies again after the holiday, `active_reason`
+why the target is what it is, and `target_explained` how it came about,
 e.g. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`: each step names its
-source (`holiday`, `floor`, `own_setpoint`, `manual`) and the result after it.
+source (`holiday`, `floor`, `own_setpoint`, `manual` = [override](rooms.md#overrides)) and the
+result after it.
 
 ## Coming back
 
@@ -88,13 +97,13 @@ down; if rooms fall below their holiday target, go less far.
 
 ## Turning a thermostat during the holiday
 
-Someone looks after the house or you come back early and turn a thermostat? Its display shows
-the holiday target, so what you turn to is the room's target **until the holiday ends**: turn
-it to 19 °C and the room heats to 19 °C, turn it to 10 °C and it stays at 10 °C. The room
-setpoint does not change and applies again when heating up starts. The logbook notes it.
+Someone looks after the house or you come back early and turn a thermostat – or set the room in
+Home Assistant? Display and climate entity both show the holiday target, and what you set is an
+[override](rooms.md#overrides): turn to 19 °C and the room heats to 19 °C, turn to 10 °C and it
+stays at 10 °C. The base setpoint does not change. The override ends when heating up starts;
+from then on the base setpoint applies again. The logbook notes both.
 
-A change in Home Assistant (the room's climate entity) changes the room setpoint itself, which
-applies after the holiday.
+To change what applies **after** the holiday, change the room's **base setpoint**.
 
 ## Settings
 
@@ -102,7 +111,9 @@ All on the house device under *Configuration*, like the other control settings:
 
 | Setting | Default | Range |
 |---|---|---|
+| Holiday type | *Lower by* | *Lower by* (the setback) or *Set to* (the holiday temperature) |
 | Holiday setback | 4 K | 0–8 K |
+| Holiday temperature | 16 °C | 7–20 °C |
 | Holiday floor | 15 °C | 7–20 °C |
 | Holiday heat-up time | heat pump 24 h, boiler 8 h, electric 4 h | 0–72 h |
 

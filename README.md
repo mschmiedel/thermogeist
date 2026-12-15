@@ -34,6 +34,11 @@ nervously, and when they switch off you rarely learn why. Thermogeist adds the m
   the heat demand.
 - **Switched heaters** with 1 to 5 stages (fan convectors, infrared panels, smart plugs): time on
   two neighbouring stages per cycle, stages read and set through your own templates.
+- **Base setpoint, layers and overrides:** each room has a base setpoint; a house temperature
+  correction (e.g. from a weather automation) and the holiday act on top, visible step by step.
+  Turning a thermostat or the card is an override until the next change.
+- **Holiday:** rooms lower by a few degrees or all to one temperature, not below a floor
+  against damp walls, heated up in time before you return; a signal to lower the heat pump too.
 - **Windows:** heating pauses 30 s after a contact opens and resumes at once when it closes;
   thermostats' own window functions and schedules cannot change your room setpoints.
 - **Learning:** each room learns from quiet hours how much of its modelled demand it really

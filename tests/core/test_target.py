@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
-from custom_components.thermogeist.core.holiday import holiday_layers
+from datetime import timedelta
+
+from custom_components.thermogeist.core.holiday import Holiday, holiday_layers
 from custom_components.thermogeist.core.target import (
     Layer,
     LayerKind,
@@ -10,9 +12,13 @@ from custom_components.thermogeist.core.target import (
 BASE = 21.0
 
 
+def away(setback_k: float) -> Holiday:
+    return Holiday(until=None, setback_k=setback_k, floor_c=15.0, preheat=timedelta(hours=24))
+
+
 def test_layers_apply_in_order() -> None:
     """Scenario: SCN-TGT-001"""
-    holiday = apply_layers(BASE, holiday_layers(BASE, 4.0, 15.0))
+    holiday = apply_layers(BASE, holiday_layers(BASE, away(4.0)))
     assert holiday.target_c == 17.0
     assert [s.changed for s in holiday.steps] == [True, False, False]
 
@@ -28,14 +34,14 @@ def test_layers_apply_in_order() -> None:
     assert [s.result_c for s in fixed.steps] == [17.0, 16.0, 16.0]
     assert [s.changed for s in fixed.steps] == [True, True, False]
 
-    floored = apply_layers(BASE, holiday_layers(BASE, 8.0, 15.0))
+    floored = apply_layers(BASE, holiday_layers(BASE, away(8.0)))
     assert floored.target_c == 15.0
     assert floored.steps[1].changed
 
 
 def test_chain_explained() -> None:
     """Scenario: SCN-TGT-002"""
-    layers = holiday_layers(BASE, 4.0, 15.0)
+    layers = holiday_layers(BASE, away(4.0))
     assert apply_layers(BASE, layers).explained() == (
         "21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17"
     )

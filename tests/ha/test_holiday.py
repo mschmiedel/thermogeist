@@ -74,7 +74,8 @@ async def test_holiday_reaches_rooms_and_thermostats(
     assert value(hass, REASON) == "holiday"
     assert float(value(hass, TARGET)) == 16.0
     climate = hass.states.get(CLIMATE)
-    assert climate.attributes["temperature"] == 20.0
+    assert climate.attributes["temperature"] == 16.0
+    assert climate.attributes["base_setpoint"] == 20.0
     assert climate.attributes["effective_target"] == 16.0
     assert climate.attributes["active_reason"] == "holiday"
     assert Calls.values(calls.climate, DEVICE_CLIMATE, "temperature")[-1] == 16.0
@@ -121,9 +122,13 @@ async def test_thermostat_turned_during_holiday(
     await tick(hass, freezer, 21)
 
     assert float(value(hass, TARGET)) == 19.0
-    assert hass.states.get(REASON).attributes["manual"] == 19.0
-    assert hass.states.get(CLIMATE).attributes["temperature"] == 20.0
-    assert any("until the holiday ends" in e.data["message"] for e in logbook)
+    assert value(hass, REASON) == "manual_override"
+    assert hass.states.get(REASON).attributes["value"] == 19.0
+    climate = hass.states.get(CLIMATE).attributes
+    assert climate["temperature"] == 19.0
+    assert climate["base_setpoint"] == 20.0
+    assert climate["override"] == 19.0
+    assert any("until the next change" in e.data["message"] for e in logbook)
 
     hass.states.async_set(DEVICE_CLIMATE, "heat", {"temperature": 10.0})
     await tick(hass, freezer, 21)
@@ -132,6 +137,8 @@ async def test_thermostat_turned_during_holiday(
     central_directly(entry, "auto")
     await hass.async_block_till_done()
     assert float(value(hass, TARGET)) == 20.0
+    assert hass.states.get(CLIMATE).attributes["override"] is None
+    assert any("the plan changed" in e.data["message"] for e in logbook)
     central_directly(entry, "holiday")
     await hass.async_block_till_done()
     assert float(value(hass, TARGET)) == 16.0
@@ -263,4 +270,5 @@ async def test_rooms_show_the_target_chain(
     }
 
     await central(hass, "stop")
-    assert hass.states.get(CLIMATE).attributes["target_explained"] is None
+    assert value(hass, REASON) == "central_stop"
+    assert hass.states.get(CLIMATE).attributes["target_explained"] == "20"

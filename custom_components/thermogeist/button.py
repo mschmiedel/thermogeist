@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Reset buttons (CTL-014, RUL-014, LRN-036, RUL-050) and the short child lock unlock (OVR-023)."""
+"""Reset buttons (CTL-014, RUL-014, LRN-036, RUL-050), end override (OVR-003), unlock (OVR-023)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ async def async_setup_entry(
 ) -> None:
     async_add_entities([ResetControlSettingsButton(entry), ClearHolidayEndButton(entry)])
     for room_id, state in entry.runtime_data.rooms.items():
+        async_add_entities([EndOverrideButton(entry, room_id)], config_subentry_id=room_id)
         if state.room.window_entities:
             async_add_entities([ResetRoomWindowButton(entry, room_id)], config_subentry_id=room_id)
         if state.has_actuators:
@@ -45,6 +46,20 @@ class ClearHolidayEndButton(HouseEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.runtime.async_set_holiday_until(None)
+
+
+class EndOverrideButton(RoomEntity, ButtonEntity):
+    """OVR-003: back to the plan; available only while an override is active."""
+
+    def __init__(self, entry: ThermogeistConfigEntry, room_id: str) -> None:
+        super().__init__(entry, room_id, "end_override")
+
+    @property
+    def available(self) -> bool:
+        return self.room_state.override is not None
+
+    async def async_press(self) -> None:
+        await self.runtime.async_end_manual_override(self._room_id)
 
 
 class ResetRoomWindowButton(RoomEntity, ButtonEntity):

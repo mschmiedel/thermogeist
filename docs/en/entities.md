@@ -16,7 +16,9 @@ shows no value. Diagnostic and configuration entities are on the device page und
 | Holiday until | When the holiday ends; the central mode then goes back to *Auto*. | always | no end set |
 | Heating up from | When the rooms start heating up before the holiday ends. | always | no end set |
 | Holiday: no end date | Button: clears *Holiday until*. | always | – |
-| Holiday setback active | On while the holiday target applies, off from the start of heating up: use it to lower your heat pump's curve ([Holiday](holiday.md#lower-the-heat-pump-too)). Attributes `setback_k`, `until`, `preheat_from`. | always | – |
+| Holiday setback active | On while the holiday target applies, off from the start of heating up: use it to lower your heat pump's curve ([Holiday](holiday.md#lower-the-heat-pump-too)). Attributes `kind`, `setback_k`, `target_c`, `until`, `preheat_from`. | always | – |
+| Holiday type | *Lower by* the holiday setback or *Set to* the holiday temperature ([Holiday](holiday.md)). Configuration. | always | – |
+| Temperature correction | Shifts all rooms by −5 to +5 K, e.g. from a weather automation ([Rooms](rooms.md#correcting-all-rooms-at-once)). Not during the holiday target. Survives restarts. | always | – |
 | Heating type | Heat pump, boiler or direct electric – decides how calmly Thermogeist regulates. Diagnostic. | always | – |
 | Heat load | The heat load you entered, in kW: what the house needs on the coldest design day. A fixed planning value, not what is needed right now (see *Heat demand of rooms* below). Diagnostic. | always | no heat load entered |
 | Design outdoor temperature | The outdoor temperature the heat load was calculated for. Diagnostic. | always | not entered |
@@ -52,7 +54,9 @@ heating type ([table](getting-started.md#what-you-see-afterwards)). The attribut
 
 | Entity | Meaning | When it exists | Unknown when |
 |---|---|---|---|
-| Climate (named like the room) | Room temperature and the setpoint you set (5–30 °C). Use it in dashboards and with voice assistants. Attributes `effective_target` (what the room aims for right now, e.g. the holiday target), `active_reason`, and how the target came about: `target_explained` (e.g. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`) and `target_chain` (the same steps as data). Both are empty while a rule replaces the target (window open, central *Stop*, frost protection, sensor failure). | always | – (temperature unknown while the room sensor has no value) |
+| Climate (named like the room) | Room temperature and what the room aims for right now: base setpoint, layers such as the holiday, and an override. Setting it (dashboard, voice) is an override until the next change ([Overrides](rooms.md#overrides)). Attributes `base_setpoint`, `override`, `override_until`, `effective_target` (what the valve aims for right now, e.g. 7 °C with an open window), `active_reason`, and how the target came about: `target_explained` (e.g. `21 → holiday -4 K = 17 → floor ≥ 15 = 17 → own_setpoint ≤ 21 = 17`) and `target_chain` (the same steps as data). | always | – (temperature unknown while the room sensor has no value) |
+| Base setpoint | What the room aims for normally (5–30 °C). Automations that set the temperature for good write here. A change ends an override. | always | – |
+| End override | Button: back to the plan. | always | while no override is active |
 | Control | Switch: off = Thermogeist only observes, on = it writes to the thermostats or switches the heaters. Attribute `can_control`. | always | unavailable while the room has neither thermostat nor heater |
 | Active reason | Why the room aims for its current target, with an [FAQ page](faq/README.md) per reason. Attributes: `severity`, `since`, `faq` and the reason's numbers. | always | – |
 | Target temperature | What the room aims for right now, e.g. 7 °C while a window is open. | always | the room should not heat (central *Stop*) |

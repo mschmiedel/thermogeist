@@ -48,7 +48,9 @@ class HolidaySetbackSensor(HouseEntity, BinarySensorEntity):
         until = runtime.holiday_until
         preheat_from = runtime.holiday_preheat_from()
         return {
+            "kind": runtime.holiday_kind.value,
             "setback_k": runtime.settings()[ControlSetting.HOLIDAY_SETBACK].value,
+            "target_c": runtime.settings()[ControlSetting.HOLIDAY_TARGET].value,
             "until": until.isoformat() if until else None,
             "preheat_from": preheat_from.isoformat() if preheat_from else None,
         }
