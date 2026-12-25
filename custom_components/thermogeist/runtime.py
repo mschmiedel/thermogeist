@@ -23,6 +23,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .automations import AutomationWatcher
 from .calibration import CalibrationManager
 from .child_lock import ChildLockManager
 from .const import DOCS_URL, DOMAIN, ROOM_SETPOINT_DEFAULT_C, STORAGE_VERSION
@@ -253,6 +254,9 @@ class HouseRuntime:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
         self._clock = clock or SystemTimeProvider()
         self._unsubscribe: list[CALLBACK_TYPE] = []
+        self.automations = AutomationWatcher(hass)
+        self._ignored_automations: set[tuple[str, str]] = set()
+        """RUL-063: room and automation already in the logbook during this holiday."""
         self.house_device_id: str | None = None
         self.created_unique_ids: set[str] = set()
         """HAI-017: entities created in this setup; the rest is removed after setup."""
@@ -411,6 +415,7 @@ class HouseRuntime:
         self._unsubscribe.append(
             async_track_time_interval(self._hass, self._on_interval, REEVALUATE_EVERY)
         )
+        self._unsubscribe.append(self.automations.async_start())
         self._unsubscribe += self.control.async_start()
         self._unsubscribe += self.child_lock.async_start()
         self._unsubscribe += self.calibration.async_start()
@@ -614,6 +619,20 @@ class HouseRuntime:
         await self._save()
         self._reevaluate()
 
+    async def async_ignore_automation(self, room_id: str, value_c: float, automation: str) -> bool:
+        """RUL-063: automations do not override the holiday target; logged once per holiday."""
+        if not self.holiday_away():
+            return False
+        if (room_id, automation) not in self._ignored_automations:
+            self._ignored_automations.add((room_id, automation))
+            await self.control.async_logbook(
+                self.rooms[room_id].room.name,
+                "logbook_holiday_automation_ignored",
+                automation=automation,
+                setpoint=value_c,
+            )
+        return True
+
     async def async_end_manual_override(self, room_id: str) -> None:
         """OVR-003: the button *End override*."""
         state = self.rooms[room_id]
@@ -652,6 +671,8 @@ class HouseRuntime:
     @callback
     def _check_holiday(self) -> None:
         """RUL-053, RUL-054: log the heating up, and end the holiday at its end."""
+        if not self.holiday_away():
+            self._ignored_automations.clear()
         holiday = self.holiday()
         if holiday is None:
             self._holiday_phase = None

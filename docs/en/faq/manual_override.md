@@ -25,4 +25,5 @@ advance, it is shown as `until` ([details](../rooms.md#overrides)).
   the planned value.
 - Want the value for good? Set it as the room's **Base setpoint** instead.
 - An automation keeps setting overrides? Let it write the **Base setpoint** instead of the
-  climate entity.
+  climate entity. During the holiday target its values are ignored
+  ([details](../holiday.md#automations-during-the-holiday)).

@@ -16,7 +16,7 @@
 | ID | Requirement | Status |
 |---|---|---|
 | OVR-010 | More override durations, configurable at house level, overridable per room: until the next change (default, OVR-003) / for X hours / permanently. | planned |
-| OVR-011 | Changes from the HA UI and from voice assistants use the same mechanism, with their own source. | implemented |
+| OVR-011 | Changes from the HA UI and from voice assistants use the same mechanism, with their own source. So do automations, except while the holiday target applies (RUL-063). | implemented |
 | OVR-012 | Each room has a **base setpoint** (number entity, 5–30 °C, step 0.5, default 20 °C, survives restarts): what the room aims for without layers. Automations that set a room's temperature permanently (e.g. from the weather) write here. The room's `climate` entity shows the room temperature and what the plan gives right now: base, layers and override (RUL-060, OVR-003); rules that replace the target for a while (open window, central stop, frost protection, sensor failure) do not change it, the active reason shows them. Setting the climate entity sets an override (OVR-003). Attributes `base_setpoint`, `override`, `override_until`. This is the entity users and voice assistants operate. | implemented |
 
 ## Device functions

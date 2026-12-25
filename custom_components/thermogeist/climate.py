@@ -73,11 +73,18 @@ class RoomClimate(RoomEntity, ClimateEntity):
         }
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
-        """OVR-003, OVR-011: setting the card or a voice command is an override."""
-        if (temperature := kwargs.get(ATTR_TEMPERATURE)) is not None:
-            await self.runtime.async_set_manual_override(
-                self._room_id, float(temperature), OverrideSource.HA, "Home Assistant"
-            )
+        """OVR-003, OVR-011: an override; RUL-063: not from automations during the holiday."""
+        if (temperature := kwargs.get(ATTR_TEMPERATURE)) is None:
+            return
+        value = float(temperature)
+        automation = self.runtime.automations.name_of(self._context)
+        if automation is not None and await self.runtime.async_ignore_automation(
+            self._room_id, value, automation
+        ):
+            return
+        await self.runtime.async_set_manual_override(
+            self._room_id, value, OverrideSource.HA, "Home Assistant"
+        )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Only heating is supported; the house central mode switches rooms off."""

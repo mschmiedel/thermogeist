@@ -224,7 +224,9 @@ den Beginn des Aufheizens). Ein offenes Fenster, Zentralmodus *Aus* und Frostsch
 Übersteuerung weiterhin vor.
 
 Automationen, die die Temperatur eines Raums dauerhaft setzen, sollten den **Grundwert**
-schreiben, nicht die Klima-Entität: Sonst setzen sie nur Übersteuerungen. Um alle Räume auf
+schreiben, nicht die Klima-Entität: Sonst setzen sie nur Übersteuerungen. Solange ein
+Urlaubsziel gilt, wird ignoriert, was eine Automation an die Klima-Entität schreibt
+([Automationen während des Urlaubs](holiday.md#automationen-während-des-urlaubs)). Um alle Räume auf
 einmal zu verschieben, zum Beispiel nach dem Wetter, nimm die
 [Temperatur-Korrektur](#alle-räume-auf-einmal-korrigieren).
 

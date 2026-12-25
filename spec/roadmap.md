@@ -86,7 +86,7 @@ the planned features are in, then 1.0 marks feature completeness. The beta is ab
 
 ## After the MVP (order to be decided)
 
-- Holiday mode (RUL-005, RUL-050 to RUL-059) done
+- Holiday mode (RUL-005, RUL-050 to RUL-059, RUL-063) done
 - Target chain, base setpoint, overrides until the next change, house correction (RUL-060 to RUL-062, OVR-003, OVR-012) done
 - Schedules and away mode (RUL-011, RUL-020 to RUL-022); for heat pumps a short absence saves little (see RUL-050)
 - Groups and inheritance (RUL-001, RUL-002, ARC-005)

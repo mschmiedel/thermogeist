@@ -22,5 +22,7 @@ If someone turns a thermostat, the reason becomes *Set by hand* ([FAQ](manual_ov
 
 ## What to do
 
+- A room does not follow your automation? That is intended during the holiday; the logbook names
+  the automation ([details](../holiday.md#automations-during-the-holiday)).
 - Back early? Set the central mode to *Auto*.
 - Not warm enough on arrival? Increase **Holiday heat-up time** on the house device.

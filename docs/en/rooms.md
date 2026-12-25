@@ -224,8 +224,10 @@ next change known in advance, e.g. the start of heating up). An open window, cen
 frost protection still win over an override.
 
 Automations that set a room's temperature for good should write the **base setpoint**, not the
-climate entity: otherwise they only set overrides. To shift all rooms at once, for example from
-the weather, use the [temperature correction](#correcting-all-rooms-at-once).
+climate entity: otherwise they only set overrides. While a
+holiday target applies, what an automation writes to the climate entity is ignored
+([Automations during the holiday](holiday.md#automations-during-the-holiday)). To shift all rooms
+at once, for example from the weather, use the [temperature correction](#correcting-all-rooms-at-once).
 
 ## Correcting all rooms at once
 

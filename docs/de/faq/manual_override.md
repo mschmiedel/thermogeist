@@ -25,4 +25,5 @@ Zeitpunkt vorher bekannt, steht er in `until` ([Details](../rooms.md#übersteuer
   auf den Planwert.
 - Den Wert dauerhaft? Stell ihn stattdessen als **Grundwert** des Raums ein.
 - Eine Automation setzt ständig Übersteuerungen? Lass sie den **Grundwert** schreiben statt der
-  Klima-Entität.
+  Klima-Entität. Solange das Urlaubsziel gilt, werden ihre Werte ignoriert
+  ([Details](../holiday.md#automationen-während-des-urlaubs)).
