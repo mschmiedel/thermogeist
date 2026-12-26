@@ -24,6 +24,6 @@ Zeitpunkt vorher bekannt, steht er in `until` ([Details](../rooms.md#übersteuer
 - Sofort zurück zum Plan? Drück **Übersteuerung beenden** am Raum oder stell die Klima-Entität
   auf den Planwert.
 - Den Wert dauerhaft? Stell ihn stattdessen als **Grundwert** des Raums ein.
-- Eine Automation setzt ständig Übersteuerungen? Lass sie den **Grundwert** schreiben statt der
-  Klima-Entität. Solange das Urlaubsziel gilt, werden ihre Werte ignoriert
-  ([Details](../holiday.md#automationen-während-des-urlaubs)).
+- Übersteuerungen entstehen von selbst? Automationen von Home Assistant ändern den Grundwert, aber
+  Node-RED, AppDaemon und Automationen am Thermostat selbst setzen Übersteuerungen
+  ([Details](../rooms.md#automationen)).

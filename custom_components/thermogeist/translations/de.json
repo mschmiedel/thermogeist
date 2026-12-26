@@ -846,8 +846,8 @@
     "logbook_holiday_started_set_no_end": {
       "message": "Urlaub ohne Enddatum: alle Räume {target} °C (nie über ihrem eigenen Sollwert), nicht unter {floor} °C, bis der Zentralmodus geändert wird"
     },
-    "logbook_holiday_automation_ignored": {
-      "message": "Automation „{automation}“ wollte {setpoint} °C; ignoriert, weil das Urlaubsziel gilt"
+    "logbook_base_set_by_automation": {
+      "message": "Grundwert von {before} auf {setpoint} °C geändert durch die Automation „{automation}“"
     }
   },
   "issues": {

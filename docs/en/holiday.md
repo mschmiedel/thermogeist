@@ -107,40 +107,23 @@ To change what applies **after** the holiday, change the room's **base setpoint*
 
 ## Automations during the holiday
 
-While the holiday target applies, **automations cannot override it through the room's climate entity**.
-Otherwise an automation that sets temperatures every hour, for example from the weather, would
-end the setback at the next full hour without you noticing.
+Your automations can keep running. What an automation writes to a room's climate entity changes
+the room's **base setpoint**, not the holiday target:
 
-| Who sets the temperature | While the holiday target applies | From the start of heating up, and outside the holiday |
+| An automation writes | Base setpoint | Holiday target (*Lower by* 4 K) |
 |---|---|---|
-| You, in the app or on a dashboard | applies (override) | applies (override) |
-| Voice assistant | applies (override) | applies (override) |
-| Someone turns a thermostat controlled by valve | applies (override) | applies (override) |
-| An automation, also through a script | **ignored** | applies (override) |
-| A wall button that works through an automation | **ignored** | applies (override) |
-| An automation that sets the **thermostat's own** climate entity (valve control) instead of the room's | applies – looks like a turned knob | applies (override) |
-| Node-RED, AppDaemon and other tools of their own | applies – not recognised as an automation | applies (override) |
+| 21 °C, as before | 21 °C | 17 °C |
+| 22 °C | 22 °C | 18 °C |
 
-**How you notice:** the logbook of the room says, for example, *automation "Weather" wanted 21 °C;
-ignored, because the holiday target applies* – once per room and automation during a holiday, not
-every hour. The active reason stays *Holiday*.
+So an hourly weather or time automation does not end the setback, and its last value applies after
+the holiday. The logbook of the room names the automation when it changes the base setpoint. A
+changed base setpoint ends an override of the room, the same value again does not.
 
-**What automations can still do:**
+Exceptions such as Node-RED, and automations that calculate from the current value, are described
+under [Automations](rooms.md#automations).
 
-- Change the **base setpoint**. During the holiday it moves the target of the room as well: with
-  *Lower by* 4 K, a base setpoint of 22 °C instead of 21 °C means 18 °C instead of 17 °C. It also
-  ends an override of the room.
-- Change the **temperature correction**. It does not act during the holiday target, but it does as
-  soon as heating up starts.
-- Change the **central mode**, for example to end the holiday.
-
-**What to do**
-
-- Automation that sets temperatures: let it write the
-  [base setpoint or the temperature correction](rooms.md#overrides) instead.
-- Node-RED, AppDaemon: pause the flow while **Holiday setback active** is on.
-- A room is warm although the holiday is on? Look at its active reason. If it says *Set by hand*,
-  press **End override**.
+**A room is warm although the holiday is on?** Look at its active reason. If it says *Set by
+hand*, press **End override**.
 
 ## Settings
 

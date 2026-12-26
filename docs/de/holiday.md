@@ -108,40 +108,24 @@ Was **nach** dem Urlaub gelten soll, änderst du am **Grundwert** des Raums.
 
 ## Automationen während des Urlaubs
 
-Solange das Urlaubsziel gilt, **können Automationen es über die Klima-Entität des Raums nicht übersteuern**.
-Sonst würde eine Automation, die stündlich Temperaturen setzt, zum Beispiel nach dem Wetter, die
-Absenkung zur nächsten vollen Stunde beenden, ohne dass du es merkst.
+Deine Automationen können weiterlaufen. Was eine Automation an die Klima-Entität eines Raums
+schreibt, ändert den **Grundwert** des Raums, nicht das Urlaubsziel:
 
-| Wer die Temperatur stellt | Solange das Urlaubsziel gilt | Ab Beginn des Aufheizens und außerhalb des Urlaubs |
+| Eine Automation schreibt | Grundwert | Urlaubsziel (*Absenken um* 4 K) |
 |---|---|---|
-| Du, in der App oder am Dashboard | gilt (Übersteuerung) | gilt (Übersteuerung) |
-| Sprachassistent | gilt (Übersteuerung) | gilt (Übersteuerung) |
-| Jemand dreht an einem Thermostat, das über das Ventil geregelt wird | gilt (Übersteuerung) | gilt (Übersteuerung) |
-| Eine Automation, auch über ein Skript | **ignoriert** | gilt (Übersteuerung) |
-| Ein Wandtaster, der über eine Automation läuft | **ignoriert** | gilt (Übersteuerung) |
-| Eine Automation, die die Klima-Entität des **Thermostats selbst** stellt (Regelung über das Ventil) statt die des Raums | gilt – sieht aus wie Drehen am Rad | gilt (Übersteuerung) |
-| Node-RED, AppDaemon und andere eigene Werkzeuge | gilt – wird nicht als Automation erkannt | gilt (Übersteuerung) |
+| 21 °C, wie bisher | 21 °C | 17 °C |
+| 22 °C | 22 °C | 18 °C |
 
-**So merkst du es:** Im Logbuch des Raums steht zum Beispiel *Automation „Wetter“ wollte 21 °C;
-ignoriert, weil das Urlaubsziel gilt* – einmal pro Raum und Automation in einem Urlaub, nicht jede
-Stunde. Der aktuelle Grund bleibt *Urlaub*.
+Eine stündliche Wetter- oder Zeit-Automation beendet die Absenkung also nicht, und ihr letzter
+Wert gilt nach dem Urlaub. Das Logbuch des Raums nennt die Automation, wenn sie den Grundwert
+ändert. Ein geänderter Grundwert beendet eine Übersteuerung des Raums, derselbe Wert noch einmal
+nicht.
 
-**Was Automationen weiterhin können:**
+Ausnahmen wie Node-RED und Automationen, die mit dem aktuellen Wert rechnen, stehen unter
+[Automationen](rooms.md#automationen).
 
-- Den **Grundwert** ändern. Im Urlaub verschiebt er auch das Ziel des Raums: Bei *Absenken um* 4 K
-  bedeutet ein Grundwert von 22 °C statt 21 °C, dass 18 °C statt 17 °C gelten. Außerdem beendet er
-  eine Übersteuerung des Raums.
-- Die **Temperatur-Korrektur** ändern. Sie wirkt nicht während des Urlaubsziels, aber sobald das
-  Aufheizen beginnt.
-- Den **Zentralmodus** ändern, zum Beispiel um den Urlaub zu beenden.
-
-**Was du tun kannst**
-
-- Automation, die Temperaturen setzt: Lass sie stattdessen den
-  [Grundwert oder die Temperatur-Korrektur](rooms.md#übersteuerungen) schreiben.
-- Node-RED, AppDaemon: Pausiere den Ablauf, solange **Urlaubsabsenkung aktiv** an ist.
-- Ein Raum ist trotz Urlaub warm? Sieh dir seinen aktuellen Grund an. Steht dort *Von Hand
-  eingestellt*, drück **Übersteuerung beenden**.
+**Ein Raum ist trotz Urlaub warm?** Sieh dir seinen aktuellen Grund an. Steht dort *Von Hand
+eingestellt*, drück **Übersteuerung beenden**.
 
 ## Einstellungen
 

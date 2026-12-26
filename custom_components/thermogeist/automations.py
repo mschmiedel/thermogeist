@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Tell calls of Home Assistant automations from those of people (spec RUL-063).
+"""Tell calls of Home Assistant automations from those of people (spec OVR-013).
 
 A missing user is not enough: voice satellites, HomeKit and Alexa may come without one, too.
 Every automation run announces its context instead, and passes it on to the services and
@@ -14,7 +14,7 @@ from homeassistant.components.automation import EVENT_AUTOMATION_TRIGGERED
 from homeassistant.const import ATTR_NAME
 from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
 
-# RUL-063: runs remembered; plenty for automations with long delays, without growing forever.
+# OVR-013: runs remembered; plenty for automations with long delays, without growing forever.
 REMEMBERED_RUNS = 1000
 
 

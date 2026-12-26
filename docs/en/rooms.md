@@ -223,11 +223,44 @@ ends, and why. The climate entity shows `base_setpoint`, `override` and `overrid
 next change known in advance, e.g. the start of heating up). An open window, central *Stop* and
 frost protection still win over an override.
 
-Automations that set a room's temperature for good should write the **base setpoint**, not the
-climate entity: otherwise they only set overrides. While a
-holiday target applies, what an automation writes to the climate entity is ignored
-([Automations during the holiday](holiday.md#automations-during-the-holiday)). To shift all rooms
-at once, for example from the weather, use the [temperature correction](#correcting-all-rooms-at-once).
+## Automations
+
+**People override, automations change the base setpoint.** What counts is who sets the
+temperature:
+
+| Who sets the temperature | What changes | How long it applies |
+|---|---|---|
+| You, on the room's climate entity (app, dashboard) | override | until the next change |
+| Voice assistant | override | until the next change |
+| Someone turns a thermostat controlled by valve | override | until the next change |
+| An automation on the room's climate entity, also through a script | **base setpoint** | for good |
+| A wall button that works through an automation | **base setpoint** | for good |
+| Anyone, on the *Base setpoint* entity | **base setpoint** | for good |
+
+What that means for your automations:
+
+- `climate.set_temperature` on the room works as you know it: the room normally aims for that
+  value from then on.
+- During a [holiday](holiday.md) the room stays lowered. An automation that writes 21 °C every
+  hour does not end the setback.
+- An automation that writes the same value again does not end an override. Only a value that
+  really changes the base setpoint does.
+- The logbook of the room names the automation whenever it changes the base setpoint, e.g. *base
+  setpoint changed from 21.0 to 20.0 °C by the automation "Weather"*.
+
+**What to watch out for**
+
+- **Automations that calculate** ("current value + 1") must read the attribute `base_setpoint`,
+  not `temperature`. `temperature` is what applies right now: during a holiday that is 17 °C, and
+  18 °C would then stay as the base setpoint after the holiday.
+- **Node-RED, AppDaemon and other tools of their own** are not recognised as automations. On the
+  climate entity they set an override, also during a holiday. Let them write the **Base
+  setpoint** entity.
+- **The thermostat's own climate entity:** an automation that writes there (valve control) looks
+  like a turned knob and sets an override. Use the room's climate entity.
+
+To shift all rooms at once, for example from the weather, use the
+[temperature correction](#correcting-all-rooms-at-once).
 
 ## Correcting all rooms at once
 

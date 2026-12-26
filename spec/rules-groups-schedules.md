@@ -8,7 +8,7 @@
 | RUL-002 | Every setting shows its effective source ("inherited from house", "set in group Bedrooms", "overridden in room"). | planned |
 | RUL-003 | Central mode for the whole house: `auto` / `stop` / `frost_protection`. Survives restarts. Default `auto`. | implemented |
 | RUL-004 | Frost protection setpoint 7 °C (named constant). Common TRV frost settings are 5–8 °C; 7 °C keeps a margin for poorly insulated rooms. | implemented |
-| RUL-005 | Central mode `holiday` for absences of several days (RUL-050 to RUL-059, RUL-063). | implemented |
+| RUL-005 | Central mode `holiday` for absences of several days (RUL-050 to RUL-059). | implemented |
 
 ## Rules
 
@@ -52,7 +52,6 @@ and the house heats up again in time before the end. Short absences are RUL-011.
 | RUL-057 | **Precedence.** Safety, central stop and frost protection win over the holiday. An open window wins, too: the valve closes as usual (RUL-010). Learning pauses, because the reason is not `setpoint` (LRN-030). | implemented |
 | RUL-058 | **Signal for the heat generator.** Thermogeist never writes to the heat generator (MDL-017). Lowering only the rooms leaves the heat generator at its full flow temperature: the valves throttle, little heat is taken and a heat pump cycles. So the house has a binary sensor *Holiday setback active*: on while the holiday target applies (RUL-051), off from the start of the heating up (RUL-053), at the end and outside the holiday. Attributes `setback_k`, `until`, `preheat_from`. It goes off with the heating up, not at the end, so the heat generator has its full flow again while the rooms heat up. The docs show an automation that lowers the heating curve while it is on (example: Panasonic Aquarea via HeishaMon zone offset). | implemented |
 | RUL-059 | **Holiday type.** A select on the house device (category configuration, survives restarts): *lower by* (default; rooms keep their differences) or *set to* (all rooms the same holiday temperature, below the floor and above their own base never). The house logbook entry at the start (RUL-050) says which type applies, with the value. | implemented |
-| RUL-063 | **Automations do not override the holiday target.** While the holiday target applies (until heating up starts), a setpoint that a Home Assistant automation writes to a room's climate entity is ignored, directly or through a script it calls. Otherwise an hourly weather or time automation would silently end the setback. People still win: the app, voice assistants and turned thermostats set an override (RUL-055). An automation is recognised by the context of its run (`automation_triggered` event, the last 1000 runs, `REMEMBERED_RUNS`); a missing user is no sign, since voice satellites, HomeKit and Alexa may have none. The room's logbook names the automation and the value, once per room and automation during a holiday. Limits: a wall button that works through an automation is ignored, too; tools outside Home Assistant's automations (e.g. Node-RED, AppDaemon) look like a person, and an automation that writes to the thermostat's own climate entity looks like a turned knob (OVR-001). Outside the holiday target nothing changes. | implemented |
 
 ## Schedules
 

@@ -22,7 +22,7 @@ Dreht jemand am Thermostat, wird der Grund *Von Hand eingestellt* ([FAQ](manual_
 
 ## Was du tun kannst
 
-- Ein Raum folgt deiner Automation nicht? Das ist im Urlaub so gewollt; das Logbuch nennt die
-  Automation ([Details](../holiday.md#automationen-während-des-urlaubs)).
+- Ein Raum folgt deiner Automation nicht? Im Urlaub ändert sie den Grundwert, und der Raum bleibt
+  davon ausgehend abgesenkt ([Details](../holiday.md#automationen-während-des-urlaubs)).
 - Früher zurück? Stell den Zentralmodus auf *Automatisch*.
 - Bei der Ankunft nicht warm genug? Erhöhe beim Haus-Gerät **Urlaub: Vorlaufzeit Aufheizen**.
