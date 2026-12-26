@@ -223,9 +223,44 @@ wann eine Übersteuerung gesetzt wird und wann und warum sie endet. Die Klima-En
 den Beginn des Aufheizens). Ein offenes Fenster, Zentralmodus *Aus* und Frostschutz gehen einer
 Übersteuerung weiterhin vor.
 
-Automationen, die die Temperatur eines Raums dauerhaft setzen, sollten den **Grundwert**
-schreiben, nicht die Klima-Entität: Sonst setzen sie nur Übersteuerungen. Um alle Räume auf
-einmal zu verschieben, zum Beispiel nach dem Wetter, nimm die
+## Automationen
+
+**Menschen übersteuern, Automationen ändern den Grundwert.** Es kommt darauf an, wer die
+Temperatur stellt:
+
+| Wer die Temperatur stellt | Was sich ändert | Wie lange es gilt |
+|---|---|---|
+| Du, an der Klima-Entität des Raums (App, Dashboard) | Übersteuerung | bis zur nächsten Änderung |
+| Sprachassistent | Übersteuerung | bis zur nächsten Änderung |
+| Jemand dreht an einem Thermostat, das über das Ventil geregelt wird | Übersteuerung | bis zur nächsten Änderung |
+| Eine Automation an der Klima-Entität des Raums, auch über ein Skript | **Grundwert** | dauerhaft |
+| Ein Wandtaster, der über eine Automation läuft | **Grundwert** | dauerhaft |
+| Jeder, an der Entität *Grundwert* | **Grundwert** | dauerhaft |
+
+Das heißt für deine Automationen:
+
+- `climate.set_temperature` am Raum funktioniert, wie du es kennst: Der Raum zielt ab dann
+  normalerweise auf diesen Wert.
+- Im [Urlaub](holiday.md) bleibt der Raum abgesenkt. Eine Automation, die jede Stunde 21 °C
+  schreibt, beendet die Absenkung nicht.
+- Schreibt eine Automation denselben Wert noch einmal, beendet das keine Übersteuerung. Das tut nur
+  ein Wert, der den Grundwert wirklich ändert.
+- Das Logbuch des Raums nennt die Automation, sobald sie den Grundwert ändert, z. B. *Grundwert von
+  21.0 auf 20.0 °C geändert durch die Automation „Wetter“*.
+
+**Worauf du achten musst**
+
+- **Automationen, die rechnen** („aktueller Wert + 1“), müssen das Attribut `base_setpoint` lesen,
+  nicht `temperature`. `temperature` ist, was gerade gilt: Im Urlaub sind das 17 °C, und 18 °C
+  blieben dann auch nach dem Urlaub der Grundwert.
+- **Node-RED, AppDaemon und andere eigene Werkzeuge** werden nicht als Automation erkannt. An der
+  Klima-Entität setzen sie eine Übersteuerung, auch im Urlaub. Lass sie die Entität **Grundwert**
+  schreiben.
+- **Die Klima-Entität des Thermostats selbst:** Eine Automation, die dort schreibt (Regelung über
+  das Ventil), sieht aus wie Drehen am Rad und setzt eine Übersteuerung. Nimm die Klima-Entität des
+  Raums.
+
+Um alle Räume auf einmal zu verschieben, zum Beispiel nach dem Wetter, nimm die
 [Temperatur-Korrektur](#alle-räume-auf-einmal-korrigieren).
 
 ## Alle Räume auf einmal korrigieren

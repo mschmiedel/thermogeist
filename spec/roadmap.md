@@ -87,7 +87,7 @@ the planned features are in, then 1.0 marks feature completeness. The beta is ab
 ## After the MVP (order to be decided)
 
 - Holiday mode (RUL-005, RUL-050 to RUL-059) done
-- Target chain, base setpoint, overrides until the next change, house correction (RUL-060 to RUL-062, OVR-003, OVR-012) done
+- Target chain, base setpoint, overrides until the next change, house correction (RUL-060 to RUL-062, OVR-003, OVR-012, OVR-013) done
 - Schedules and away mode (RUL-011, RUL-020 to RUL-022); for heat pumps a short absence saves little (see RUL-050)
 - Groups and inheritance (RUL-001, RUL-002, ARC-005)
 - Learning and learning state (LRN-*): stage 1, the learned demand factor per room with day/night (LRN-030 to LRN-037, LRN-039), done; open: heat loss and radiator strength separately (LRN-001, LRN-002), valve characteristic (LRN-003), learning state details (LRN-010 to LRN-013, LRN-020 to LRN-025), energy signature (LRN-006)

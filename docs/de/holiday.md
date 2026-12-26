@@ -106,6 +106,27 @@ Das Logbuch vermerkt beides.
 
 Was **nach** dem Urlaub gelten soll, änderst du am **Grundwert** des Raums.
 
+## Automationen während des Urlaubs
+
+Deine Automationen können weiterlaufen. Was eine Automation an die Klima-Entität eines Raums
+schreibt, ändert den **Grundwert** des Raums, nicht das Urlaubsziel:
+
+| Eine Automation schreibt | Grundwert | Urlaubsziel (*Absenken um* 4 K) |
+|---|---|---|
+| 21 °C, wie bisher | 21 °C | 17 °C |
+| 22 °C | 22 °C | 18 °C |
+
+Eine stündliche Wetter- oder Zeit-Automation beendet die Absenkung also nicht, und ihr letzter
+Wert gilt nach dem Urlaub. Das Logbuch des Raums nennt die Automation, wenn sie den Grundwert
+ändert. Ein geänderter Grundwert beendet eine Übersteuerung des Raums, derselbe Wert noch einmal
+nicht.
+
+Ausnahmen wie Node-RED und Automationen, die mit dem aktuellen Wert rechnen, stehen unter
+[Automationen](rooms.md#automationen).
+
+**Ein Raum ist trotz Urlaub warm?** Sieh dir seinen aktuellen Grund an. Steht dort *Von Hand
+eingestellt*, drück **Übersteuerung beenden**.
+
 ## Einstellungen
 
 Alle beim Haus-Gerät unter *Konfiguration*, wie die anderen Regelwerte:

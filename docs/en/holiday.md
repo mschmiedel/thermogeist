@@ -105,6 +105,26 @@ from then on the base setpoint applies again. The logbook notes both.
 
 To change what applies **after** the holiday, change the room's **base setpoint**.
 
+## Automations during the holiday
+
+Your automations can keep running. What an automation writes to a room's climate entity changes
+the room's **base setpoint**, not the holiday target:
+
+| An automation writes | Base setpoint | Holiday target (*Lower by* 4 K) |
+|---|---|---|
+| 21 °C, as before | 21 °C | 17 °C |
+| 22 °C | 22 °C | 18 °C |
+
+So an hourly weather or time automation does not end the setback, and its last value applies after
+the holiday. The logbook of the room names the automation when it changes the base setpoint. A
+changed base setpoint ends an override of the room, the same value again does not.
+
+Exceptions such as Node-RED, and automations that calculate from the current value, are described
+under [Automations](rooms.md#automations).
+
+**A room is warm although the holiday is on?** Look at its active reason. If it says *Set by
+hand*, press **End override**.
+
 ## Settings
 
 All on the house device under *Configuration*, like the other control settings:

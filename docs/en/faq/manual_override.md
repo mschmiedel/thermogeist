@@ -24,5 +24,6 @@ advance, it is shown as `until` ([details](../rooms.md#overrides)).
 - Want back to the plan now? Press **End override** on the room, or set the climate entity to
   the planned value.
 - Want the value for good? Set it as the room's **Base setpoint** instead.
-- An automation keeps setting overrides? Let it write the **Base setpoint** instead of the
-  climate entity.
+- Overrides appear on their own? Automations of Home Assistant change the base setpoint, but
+  Node-RED, AppDaemon and automations on the thermostat itself set overrides
+  ([details](../rooms.md#automations)).

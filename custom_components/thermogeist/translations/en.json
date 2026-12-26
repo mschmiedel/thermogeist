@@ -845,6 +845,9 @@
     },
     "logbook_holiday_started_set_no_end": {
       "message": "holiday without an end date: all rooms {target} °C (never above their own setpoint), not below {floor} °C, until the central mode is changed"
+    },
+    "logbook_base_set_by_automation": {
+      "message": "base setpoint changed from {before} to {setpoint} °C by the automation \"{automation}\""
     }
   },
   "issues": {
