@@ -6,7 +6,7 @@
 |---|---|---|
 | RUL-001 | Hierarchy house → group → room. Groups are free-form (e.g. floor, bedrooms). A room belongs to at most one group. | planned |
 | RUL-002 | Every setting shows its effective source ("inherited from house", "set in group Bedrooms", "overridden in room"). | planned |
-| RUL-003 | Central mode for the whole house: `auto` / `stop` / `frost_protection`. Survives restarts. Default `auto`. | implemented |
+| RUL-003 | Central mode for the whole house: `auto` / `stop` / `frost_protection`. Survives restarts. It is kept in Thermogeist's own storage and known before any entity appears, so no entity shows a state of another mode during a restart. Default `auto`. | implemented |
 | RUL-004 | Frost protection setpoint 7 °C (named constant). Common TRV frost settings are 5–8 °C; 7 °C keeps a margin for poorly insulated rooms. | implemented |
 | RUL-005 | Central mode `holiday` for absences of several days (RUL-050 to RUL-059). | implemented |
 

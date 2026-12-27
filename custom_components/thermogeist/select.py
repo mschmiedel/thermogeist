@@ -36,6 +36,9 @@ class CentralModeSelect(HouseEntity, SelectEntity, RestoreEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        if self.runtime.central_mode_loaded:
+            return
+        # RUL-003: versions up to 0.32.1 kept the mode only in Home Assistant's state cache.
         last = await self.async_get_last_state()
         if last is not None and last.state in self._attr_options:
             self.runtime.set_central_mode(CentralMode(last.state), restored=True)
