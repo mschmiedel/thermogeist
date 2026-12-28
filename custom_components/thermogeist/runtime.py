@@ -259,6 +259,8 @@ class HouseRuntime:
         self.created_unique_ids: set[str] = set()
         """HAI-017: entities created in this setup; the rest is removed after setup."""
         self._started = False
+        self.central_mode_loaded = False
+        """RUL-003: the mode came from the own storage; False once after updating to it."""
         self.house = house
         self.central_mode = CentralMode.AUTO
         self.holiday_until: datetime | None = None
@@ -371,6 +373,27 @@ class HouseRuntime:
         self._load_learning(stored.get("learning", {}))
         self.control.load(stored)
         self.child_lock.load(stored)
+        if (mode := stored.get("central_mode")) in set(CentralMode):
+            self.central_mode = CentralMode(mode)
+            self.central_mode_loaded = True
+        self._plan_rooms()
+
+    @callback
+    def _plan_rooms(self) -> None:
+        """OVR-012: base and layers are known before start-up; entities show them right away."""
+        holiday = self.holiday()
+        now = self._clock.now()
+        for state in self.rooms.values():
+            state.target_plan = room_plan(
+                RoomInputs(
+                    user_setpoint_c=state.user_setpoint_c,
+                    central_mode=self.central_mode,
+                    temperature_valid_since=None,
+                    holiday=holiday,
+                    correction_k=self.correction_k,
+                ),
+                now,
+            )
 
     def _load_sizing(self, stored: dict[str, Any]) -> None:
         now = self._clock.now()
@@ -517,8 +540,11 @@ class HouseRuntime:
             if mode is CentralMode.HOLIDAY and until is not None and until <= self._clock.now():
                 self.holiday_until = None  # an end in the past means: no end
             self._holiday_phase = None
+        if mode is not self.central_mode:
+            self.central_mode = mode
             self._save_later()
-        self.central_mode = mode
+        if not self._started:
+            self._plan_rooms()
         if started:
             self._log_holiday_start()
         self._reevaluate()
@@ -1530,6 +1556,7 @@ class HouseRuntime:
                     "until": self.holiday_until.isoformat() if self.holiday_until else None,
                     "kind": self.holiday_kind.value,
                 },
+                "central_mode": self.central_mode.value,
                 "correction_k": self.correction_k,
                 "manual_overrides": {
                     rid: {
