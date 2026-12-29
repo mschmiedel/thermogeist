@@ -14,7 +14,7 @@ dev = [
     "pytest-homeassistant-custom-component==0.13.375",
     # The version Home Assistant 2026.10.4 pins. Its test fixtures break with newer ones, and the
     # test package does not limit it. Update together with the line above.
-    "habluetooth==7.1.2",
+    "habluetooth==10.0.1",
     "ruff>=0.14",
 ]
 
